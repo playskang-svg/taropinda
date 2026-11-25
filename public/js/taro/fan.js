@@ -3,7 +3,7 @@
 // 가로 화면: 한 줄 얕은 아치로 78장을 모두 보여 준다.
 
 export function cardSize(viewW, viewH) {
-  const w = Math.min(110, viewW * 0.18, viewH * 0.2);
+  const w = Math.min(110, viewW * 0.21, viewH * 0.2);
   return { w, h: w * 1.5 };
 }
 
@@ -35,6 +35,25 @@ export function fanLayout({ count, viewW, viewH, offset = 0 }) {
     const u = count > 1 ? (i / (count - 1)) * 2 - 1 : 0;
     return { x: cx + u * (viewW / 2 - r - MARGIN), y: base - sag * (1 - u * u), rot: u * 12 };
   });
+}
+
+// 배열 자리 격자. top~bottom 세로 영역 안에 자리 카드와 아래 이름표(34px)를 넣는다.
+// 6칸 이상은 좁은 화면에서 5칸씩 2줄, 넓은 화면(700px 이상)은 한 줄.
+const SLOT_GAP = 10, LABEL_H = 34, SIDE = 12;
+export function slotLayout({ need, viewW, top, bottom }) {
+  const cols = need <= 5 || viewW >= 700 ? need : 5;
+  const rows = Math.ceil(need / cols);
+  const byW = (viewW - SIDE * 2 - SLOT_GAP * (cols - 1)) / cols;
+  const byH = (bottom - top - rows * LABEL_H - SLOT_GAP * (rows - 1)) / rows / 1.5;
+  const w = Math.max(24, Math.min(120, byW, byH)), h = w * 1.5;
+  const gridH = rows * (h + LABEL_H) + SLOT_GAP * (rows - 1);
+  const y0 = top + (bottom - top - gridH) / 2;
+  const centers = Array.from({ length: need }, (_, i) => {
+    const row = Math.floor(i / cols), inRow = Math.min(cols, need - row * cols), col = i - row * cols;
+    const rowW = inRow * w + SLOT_GAP * (inRow - 1);
+    return { x: (viewW - rowW) / 2 + col * (w + SLOT_GAP) + w / 2, y: y0 + row * (h + LABEL_H + SLOT_GAP) + h / 2 };
+  });
+  return { w, h, centers };
 }
 
 export function timings(reducedMotion) {
