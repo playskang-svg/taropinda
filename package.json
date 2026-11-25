@@ -7,6 +7,7 @@
     "dev": "wrangler dev --port 8798"
   },
   "devDependencies": {
+    "sharp": "^0.35.5",
     "wrangler": "^4.168.0"
   }
 }

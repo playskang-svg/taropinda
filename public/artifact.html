@@ -1,0 +1,31 @@
+<title>타로핀다 카드 고르기</title>
+<meta name="description" content="타로핀다 의식 화면 시안">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/ritual.css">
+<style>:root{color-scheme:dark}</style>
+<header class="bar">
+  <div class="brand">타로핀다 <small>시안</small></div>
+  <div class="ctrls">
+    <label class="sel"><span class="sr">덱 그림체</span>
+      <select id="deckSel" aria-label="덱 그림체">
+        <option value="night-gold">시안 1 · 밤하늘 금박</option>
+        <option value="pastel">시안 2 · 파스텔 수채</option>
+        <option value="k-modern">시안 3 · 모던 한국</option>
+      </select>
+    </label>
+    <label class="sel"><span class="sr">장 수</span>
+      <select id="needSel" aria-label="고를 장 수">
+        <option value="1">1장</option>
+        <option value="3" selected>3장</option>
+        <option value="5">5장</option>
+        <option value="10">10장</option>
+      </select>
+    </label>
+    <button id="soundBtn" class="icon" type="button" aria-pressed="true" aria-label="소리 끄기">🔊</button>
+  </div>
+</header>
+<main id="ritual" class="ritual"></main>
+<div class="sky" aria-hidden="true"></div>
+<script type="module" src="js/taro/main.js"></script>

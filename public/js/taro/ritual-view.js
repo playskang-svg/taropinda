@@ -64,7 +64,9 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = S
 
   function setDeck(d) {
     deck = d;
-    root.style.setProperty('--back-img', `url(${deckUrl(d, 'back')})`);
+    root.dataset.deck = d;
+    // 절대 주소로 넣어야 CSS 파일 기준 상대 경로로 잘못 풀리지 않는다
+    root.style.setProperty('--back-img', `url("${new URL(deckUrl(d, 'back'), document.baseURI).href}")`);
     for (const { slot, id } of pickedCards(state)) cards[state.picked[slot]].querySelector('img').src = deckUrl(d, id);
   }
 
