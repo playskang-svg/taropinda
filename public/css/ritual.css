@@ -54,7 +54,7 @@ body {
 }
 
 /* 무대 */
-.ritual { position: fixed; inset: 0; z-index: 10; }
+.ritual { position: fixed; inset: 0; z-index: 10; touch-action: manipulation; }
 .msg {
   position: absolute; left: 16px; right: 16px; text-align: center;
   font-family: var(--serif); font-size: clamp(16px, 4.4vw, 20px); line-height: 1.5; color: var(--ink);
@@ -75,7 +75,7 @@ body {
 /* 배열 자리 */
 .slot {
   position: absolute; border-radius: 10px; border: 1px dashed var(--gold-soft);
-  background: rgba(255, 255, 255, .03); transition: all .45s cubic-bezier(.2, .8, .2, 1);
+  background: rgba(255, 255, 255, .03); transition: opacity .45s;
 }
 .slot-label {
   position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 5px;
@@ -137,12 +137,17 @@ body {
 .ritual.picking { touch-action: none; }
 
 /* 고르는 중: 손가락 아래 카드가 살짝 떠오름 */
-.ritual.picking .card:not(.picked):hover .card-in,
+@media (hover: hover) {
+  .ritual.picking .card:not(.picked):hover .card-in { translate: 0 -14px; }
+}
 .ritual.picking .card:not(.picked):focus-visible .card-in { translate: 0 -14px; }
 .ritual.picking .card:not(.picked):active .card-in { translate: 0 -10px; }
 .ritual.reveal .card:not(.picked), .ritual.done .card:not(.picked) { opacity: 0; pointer-events: none; }
-.ritual.reveal .card.picked:not(.flipped) .back { animation: beckon 2.2s ease-in-out infinite; }
-@keyframes beckon { 50% { box-shadow: 0 0 22px 2px var(--gold-soft); } }
+/* 빛 번짐은 미리 그려 둔 그림자 층의 opacity만 움직인다(휴대폰 성능) */
+.card::before, .card::after { content: ''; position: absolute; border-radius: 14px; opacity: 0; pointer-events: none; }
+.card::before { inset: -8px; box-shadow: 0 0 22px 4px var(--gold-soft); }
+.ritual.reveal .card.picked:not(.flipped)::before { animation: beckon 2.2s ease-in-out infinite; }
+@keyframes beckon { 50% { opacity: 1; } }
 
 /* 섞기 */
 .ritual.shuffling .card { animation: riffle .5s ease-in-out var(--delay, 0s) 4 alternate; }
@@ -151,17 +156,16 @@ body {
 }
 
 /* 메이저 카드 금빛 번짐 */
-.card.major.flipped .front { animation: glow 1.8s ease-out 1; }
-@keyframes glow {
-  0% { box-shadow: 0 0 0 0 rgba(255, 223, 140, 0); }
-  35% { box-shadow: 0 0 36px 10px rgba(255, 223, 140, .75); }
-  100% { box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
-}
+.card::after { inset: -10px; border-radius: 16px; box-shadow: 0 0 36px 10px rgba(255, 223, 140, .75); }
+.card.major.flipped::after { animation: glow 1.8s ease-out 1; }
+@keyframes glow { 35% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .sky i { animation: none; opacity: .4; }
   .ritual.shuffling .card { animation-duration: .1s; }
-  .ritual.reveal .card.picked:not(.flipped) .back { animation: none; }
+  .ritual.reveal .card.picked:not(.flipped)::before { animation: none; }
+  .card { transition-duration: .15s; }
+  .card.major.flipped::after { animation-duration: .4s; }
 }
 @media (max-width: 370px) {
   .brand small { display: none; }

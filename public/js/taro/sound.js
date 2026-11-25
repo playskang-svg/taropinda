@@ -12,7 +12,7 @@ function readMuted(storage) {
 }
 
 export function createSound({ storage = globalThis.localStorage, makeCtx = () => new AudioContext() } = {}) {
-  let ctx = null, out, music, sfxBus, noise, timers = [], muted = readMuted(storage);
+  let ctx = null, out, music, sfxBus, noise, timers = [], playing = false, muted = readMuted(storage);
 
   const now = () => ctx.currentTime;
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -83,33 +83,41 @@ export function createSound({ storage = globalThis.localStorage, makeCtx = () =>
       try { storage.setItem(KEY, muted ? '1' : '0'); } catch { /* 저장 막힌 브라우저: 이번 방문에만 적용 */ }
       if (ctx) out.gain.setTargetAtTime(muted ? 0 : 1, now(), 0.05);
     },
+    // 처음엔 소리 장치를 만들고, 그 뒤로는(다시 뽑기·앱 복귀) 깨우고 멈춘 음악을 다시 튼다.
     async start() {
-      if (muted || ctx) return;
-      ctx = makeCtx();
+      if (muted) return;
+      if (!ctx) {
+        ctx = makeCtx();
+        out = ctx.createGain(); out.connect(ctx.destination);
+        sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(out);
+        music = ctx.createGain(); music.connect(out);
+        const echo = ctx.createDelay(1), fb = ctx.createGain();
+        echo.delayTime.value = 0.42; fb.gain.value = 0.35;
+        music.connect(echo); echo.connect(fb); fb.connect(echo); echo.connect(out);
+        noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
       await ctx.resume();
-      out = ctx.createGain(); out.connect(ctx.destination);
-      sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(out);
-      music = ctx.createGain(); music.connect(out);
+      if (playing) return;
+      playing = true;
+      music.gain.cancelScheduledValues(now());
       music.gain.setValueAtTime(0.0001, now());
       music.gain.linearRampToValueAtTime(MUSIC_LEVEL, now() + 3);
-      const echo = ctx.createDelay(1), fb = ctx.createGain();
-      echo.delayTime.value = 0.42; fb.gain.value = 0.35;
-      music.connect(echo); echo.connect(fb); fb.connect(echo); echo.connect(out);
-      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const d = noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       loopPad();
       later(loopBowl, 1500);
     },
+    get playing() { return playing; },
     fadeOut(ms = 2500) {
-      if (!ctx) return;
+      if (!ctx || !playing) return;
+      playing = false;
+      timers.forEach(clearTimeout); timers = [];  // 새 음은 더 만들지 않고, 울리던 음은 페이드로 사라진다
       music.gain.cancelScheduledValues(now());
       music.gain.setValueAtTime(music.gain.value, now());
       music.gain.linearRampToValueAtTime(0.0001, now() + ms / 1000);
-      later(() => { timers.forEach(clearTimeout); timers = []; }, ms);
     },
     // 반복 타이머 정리(페이지를 떠날 때·테스트 종료 시)
-    stop() { timers.forEach(clearTimeout); timers = []; },
+    stop() { timers.forEach(clearTimeout); timers = []; playing = false; },
     sfx(name) {
       if (muted || !ctx || !SFX[name]) return;
       SFX[name](now() + 0.01);

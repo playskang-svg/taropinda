@@ -14,12 +14,18 @@ const paintSound = () => {
   soundBtn.setAttribute('aria-pressed', String(!sound.muted));
   soundBtn.setAttribute('aria-label', sound.muted ? '소리 켜기' : '소리 끄기');
 };
-soundBtn.addEventListener('click', () => { sound.setMuted(!sound.muted); paintSound(); });
+soundBtn.addEventListener('click', () => {
+  sound.setMuted(!sound.muted);
+  paintSound();
+  // 의식 도중에 소리를 켜면 그 자리에서 음악을 시작한다(이 클릭이 사용자 동작)
+  if (!sound.muted && view?.active()) sound.start();
+});
 paintSound();
 
 let view;
 const mount = () => {
   view?.destroy();
+  sound.fadeOut(600);
   const need = Number(needSel.value);
   view = mountRitual(root, { need, deck: deckSel.value, positions: SPREADS[need], sound });
 };

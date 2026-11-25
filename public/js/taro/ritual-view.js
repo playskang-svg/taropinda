@@ -5,6 +5,7 @@ import { makeDraw } from './draw.js';
 import { createRitual, reduce, pickedCards } from './ritual-state.js';
 import { cardSize, fanLayout, slotLayout, timings } from './fan.js';
 import { createSound } from './sound.js';
+import { settled, clickAfterDrag } from './guards.js';
 
 export const SPREADS = {
   1: ['오늘의 카드'],
@@ -75,6 +76,7 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = S
     timers = [];
     state = createRitual({ need, draw: makeDraw() });
     offset = 0;
+    pickedAt.clear();
     cards.forEach((c, i) => {
       c.className = 'card';
       c.style.zIndex = '';
@@ -164,7 +166,8 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = S
     const max = Math.max(0, (step * (n - 1) - step * 25) / 2);
     return Math.max(-max, Math.min(max, v));
   }
-  let drag = null, suppressClick = false;
+  let drag = null, dragEndAt = -Infinity;
+  const pickedAt = new Map();
   function onDown(e) {
     if (state.phase !== 'picking' || !portrait()) return;
     drag = { x: e.clientX, off: offset, moved: false };
@@ -180,7 +183,7 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = S
   }
   function onUp() {
     if (!drag) return;
-    if (drag.moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); }
+    if (drag.moved) dragEndAt = performance.now();
     drag = null;
     root.classList.remove('dragging');
   }
@@ -216,9 +219,11 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = S
   }
 
   function onCardClick(c) {
-    if (suppressClick) return;
+    if (clickAfterDrag(dragEndAt, performance.now())) return;
     const i = +c.dataset.i;
     const slot = state.picked.indexOf(i);
+    // 자리로 날아가는 중인 카드의 두 번째 탭(빠른 두 번 탭)은 되돌리기·뒤집기로 치지 않는다
+    if (slot >= 0 && !settled(pickedAt.get(i) ?? -Infinity, performance.now(), T.flyTo)) return;
     if (state.phase === 'picking' && slot >= 0) {
       dispatch({ type: 'unpick', slot });
       c.classList.remove('picked');
@@ -230,6 +235,7 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = S
       if (!dispatch({ type: 'pick', index: i })) return;
       const { id } = state.draw.order[i];
       c.classList.add('picked');
+      pickedAt.set(i, performance.now());
       c.style.setProperty('--fly', `${T.flyTo}ms`);
       c.style.zIndex = String(100 + state.picked.length);
       c.querySelector('img').src = deckUrl(deck, id);
@@ -287,6 +293,7 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = S
 
   return {
     setDeck,
+    active: () => ['shuffling', 'picking', 'reveal'].includes(state.phase),
     destroy() {
       timers.forEach(clearTimeout);
       root.removeEventListener('click', onClick);

@@ -49,6 +49,18 @@ test('효과음 이름 5종이 오류 없이 재생된다', async () => {
   s.stop();
 });
 
+test('fadeOut 뒤 다시 start하면 음악이 다시 나온다', async () => {
+  const ctx = fakeCtx();
+  const s = createSound({ storage: fakeStorage(), makeCtx: () => ctx });
+  await s.start();
+  s.fadeOut(10);
+  const before = ctx.calls.nodes;
+  await s.start();
+  assert.equal(ctx.calls.resume, 2);
+  assert.ok(ctx.calls.nodes > before, '배경음 노드가 다시 만들어져야 함');
+  s.stop();
+});
+
 test('저장소가 막혀 있어도 동작한다', async () => {
   const broken = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
   const s = createSound({ storage: broken, makeCtx: fakeCtx });
