@@ -24,3 +24,6 @@ Tarot card illustration, vertical 2:3 portrait card, full-bleed artwork inside a
 ## 검수 기록
 
 (불합격·재생성 사유를 한 줄씩)
+- k-modern/m06-lovers: 위쪽 남색 띠(패널)가 남아 재생성
+- k-modern/swords-03: 심장이 달항아리 모양이라 상징이 흐려져 "하트 모양, 항아리 아님"을 넣어 재생성
+- k-modern/m06-lovers: 재생성 2회 모두 시간 초과(MonoGPT), 첫 원본 유지(위쪽 띠 남음)
