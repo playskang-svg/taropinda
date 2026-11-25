@@ -1,0 +1,6 @@
+name = "taropinda"
+compatibility_date = "2026-11-01"
+
+# 1단계 프로토타입: 정적 자산만. Worker 로직은 2단계에서 붙인다.
+[assets]
+directory = "public"

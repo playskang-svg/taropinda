@@ -1,0 +1,12 @@
+{
+  "name": "taropinda",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "dev": "wrangler dev --port 8798"
+  },
+  "devDependencies": {
+    "wrangler": "^4.168.0"
+  }
+}
