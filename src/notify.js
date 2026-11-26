@@ -46,7 +46,7 @@ export async function sendNotify(env, { subject, text }, o = {}) {
   return out;
 }
 
-const KIND = { paid: '결제', refund: '환불', partial: '부분 취소' };
+const KIND = { paid: '결제', refund: '환불', partial: '부분 취소', duplicate: '중복 결제 확인 필요' };
 
 /** 주문 알림 하나. kind: paid·refund·partial. 테스트 주문은 보내지 않고 null */
 export async function notifyOrder(env, kind, order, origin) {

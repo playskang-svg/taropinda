@@ -7,7 +7,8 @@ import { sign, verify, setCookie, currentUser } from './session.js';
 const SESSION_DAYS = 30;
 const FAIL = '/?login=fail';
 
-export const safeReturn = (r) => (typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') && !r.startsWith('/\\') ? r : '/');
+// 같은 사이트 안 경로만: 브라우저는 탭·줄바꿈을 지우고 \를 /로 읽어 '/\t/evil.com'도 '//evil.com'이 된다
+export const safeReturn = (r) => (typeof r === 'string' && (r === '/' || /^\/[^/\\\s]/.test(r)) && !/[\x00-\x1f\x7f]/.test(r) ? r : '/');
 export const redirectUri = (c, p) => `${c.origin}/api/auth/${p}/callback`;
 
 function authorizeUrl(c, p, state) {

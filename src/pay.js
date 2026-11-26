@@ -17,7 +17,9 @@ export const payParams = (c, order, key) => ({
 // 틀린 항목 이름, 맞으면 null
 export function verifyFeedback(c, f, order) {
   const P = c.payapp;
-  if (!P.userid || f.userid !== P.userid) return 'userid';
+  // 키가 하나라도 비어 있으면 빈 값끼리 같아져 위조 통보가 통과한다: 설정 누락은 무조건 거절
+  if (!P.userid || !P.linkkey || !P.linkval) return 'config';
+  if (f.userid !== P.userid) return 'userid';
   if (f.linkkey !== P.linkkey) return 'linkkey';
   if (f.linkval !== P.linkval) return 'linkval';
   if (P.apiKey && f.hash && f.hash.toLowerCase() !== sha256(f.userid + f.responsedate + P.apiKey)) return 'hash';
@@ -48,6 +50,8 @@ export async function handleFeedback(req, c, db, notify) {
       order.data.extraPaid = [...new Set([...(order.data.extraPaid || []), mul])];
       await store.save(order);
       console.error('[pay] duplicate payment, check:', order.id, mul);
+      // 두 번 결제된 고객은 환불이 필요하다: 운영자에게 바로 알린다
+      if (notify && !order.test) { try { notify('duplicate', order); } catch (e) { console.error('[notify]', e?.message); } }
     }
     return text('SUCCESS');
   }

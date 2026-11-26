@@ -13,7 +13,8 @@ export function verify(secret, token) {
   if (!secret || typeof token !== 'string' || !token.includes('.')) return null;
   const [p, s] = token.split('.');
   const good = hmac(secret, p);
-  if (s.length !== good.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(good))) return null;
+  const got = Buffer.from(s), want = Buffer.from(good);   // 글자 수가 같아도 바이트 수가 다르면 timingSafeEqual이 던진다
+  if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return null;
   try {
     const o = JSON.parse(Buffer.from(p, 'base64url'));
     return o.exp && o.exp < Date.now() ? null : o;
@@ -22,7 +23,9 @@ export function verify(secret, token) {
 
 export const readCookies = (req) => Object.fromEntries((req.headers.get('cookie') || '').split(';').filter(s => s.includes('=')).map(x => {
   const i = x.indexOf('=');
-  return [x.slice(0, i).trim(), decodeURIComponent(x.slice(i + 1).trim())];
+  const v = x.slice(i + 1).trim();
+  // 상위 도메인(.pinda.kr)의 다른 사이트 쿠키가 깨져 있어도 요청 전체가 죽지 않게
+  try { return [x.slice(0, i).trim(), decodeURIComponent(v)]; } catch { return [x.slice(0, i).trim(), v]; }
 }));
 
 export const setCookie = (name, val, maxAgeSec, secure) =>

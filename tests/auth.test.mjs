@@ -82,3 +82,16 @@ test('비로그인 me와 로그아웃', async () => {
   const r = await call('/api/auth/logout', { method: 'POST' });
   assert.match(r.headers.get('set-cookie'), /^tp_sess=; .*Max-Age=0/);
 });
+
+test('최종 검토 2: 탭·줄바꿈·공백으로 시작하는 returnTo도 막는다', () => {
+  for (const bad of ['/\t/evil.com', '/\n/evil.com', '/\r/evil.com', '/ /evil.com', '/\/evil.com']) {
+    assert.equal(safeReturn(bad), '/', JSON.stringify(bad));
+  }
+  assert.equal(safeReturn('/reading/T1?k=a b'), '/reading/T1?k=a b');
+});
+
+test('최종 검토 3: 깨진 쿠키가 있어도 500이 아니다', async () => {
+  const r = await call('/api/auth/me', { headers: { cookie: 'other=%E0%A4%A; tp_sess=x' } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { user: null, payEnabled: false });
+});

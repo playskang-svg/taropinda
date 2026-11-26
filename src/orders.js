@@ -9,8 +9,8 @@ export const ORDER_ID = /^T[A-Za-z0-9]{21}$/;
 export const orderKey = (secret, id) => crypto.createHmac('sha256', String(secret)).update('taro-order:' + id).digest('base64url').slice(0, 16);
 export function keyOk(secret, id, k) {
   if (!secret) return false;
-  const good = orderKey(secret, id), got = String(k || '');
-  return got.length === good.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(good));
+  const good = Buffer.from(orderKey(secret, id)), got = Buffer.from(String(k || ''));   // 바이트 수로 비교해야 멀티바이트 입력에 던지지 않는다
+  return got.length === good.length && crypto.timingSafeEqual(got, good);
 }
 
 const fromRow = (r) => r && ({

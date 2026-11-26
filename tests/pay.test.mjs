@@ -168,3 +168,26 @@ test('테스트 키가 틀리면 테스트 주문이 아니다', async () => {
   const j = await (await order(env, { planId: 't3' }, {}, '?test=nope')).json();
   assert.equal(row(env, j.id).test, 0);
 });
+
+test('최종 검토 1: PayApp 연동 KEY·VALUE가 비어 있으면 빈 값 통보도 FAIL', async () => {
+  const env = makeEnv({ PAYAPP_USER_ID: 'u', PAYMENT_ENABLED: '1' });
+  const o = await newOrder(env);
+  assert.equal(await (await feedback(env, o, { linkkey: '', linkval: '' })).text(), 'FAIL');
+  assert.equal(row(env, o.id).state, 'pending');
+});
+
+test('최종 검토 4: 결제된 주문에 다른 결제번호가 오면 운영자에게 알린다', async () => {
+  const env = makeEnv(PAY), sent = [];
+  const o = await newOrder(env);
+  const c = config(env, new URL(O));
+  const send = (mul) => handleFeedback(new Request(O, { method: 'POST', body: new URLSearchParams({ userid: 'u', linkkey: 'k', linkval: 'v', price: '9900', var1: o.id, var2: o.key, pay_state: '4', mul_no: mul }) }), c, env.DB, (kind) => sent.push(kind));
+  await send('m1');
+  await send('m2');
+  assert.deepEqual(sent, ['paid', 'duplicate']);
+});
+
+test('최종 검토 3: 바이트 수가 다른 열쇠도 404(던지지 않음)', async () => {
+  const env = makeEnv(PAY);
+  const o = await newOrder(env);
+  assert.equal((await run(env, `/api/order/status?id=${o.id}&k=${encodeURIComponent('가'.repeat(o.key.length))}`)).status, 404);
+});

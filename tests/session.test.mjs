@@ -26,3 +26,9 @@ test('쿠키 읽기·쓰기', () => {
   assert.match(c, /^tp_sess=v; Path=\/; HttpOnly; SameSite=Lax; Max-Age=60; Secure$/);
   assert.doesNotMatch(setCookie('a', 'b', 1, false), /Secure/);
 });
+
+test('최종 검토 3: 글자 수는 같고 바이트 수가 다른 서명도 null(던지지 않음)', () => {
+  const t = sign('s', { a: 1, exp: Date.now() + 60_000 });
+  const [p, s] = t.split('.');
+  assert.equal(verify('s', `${p}.${'가'.repeat(s.length)}`), null);
+});
