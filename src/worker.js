@@ -4,6 +4,7 @@ import { json, redirect } from './http.js';
 import { handleAuth } from './auth.js';
 import { currentUser, isOwner } from './session.js';
 import { recordHit } from './traffic.js';
+import { handlePay } from './pay.js';
 
 const SERVE_HOSTS = [BRAND.host, 'localhost', '127.0.0.1'];
 // PayApp 결제 통보는 http·옛 호스트로 와도 받아야 한다(리다이렉트하면 통보가 사라짐)
@@ -49,7 +50,9 @@ export default {
       } catch (e) { console.error('[hit]', e.message); }
       return new Response(null, { status: 204 });
     }
-    const res = await handleAuth(req, url, c, env);
+    // 결제 알림 메일은 Task 5에서 연결
+    const notify = null;
+    const res = await handleAuth(req, url, c, env) || await handlePay(req, url, c, env, notify);
     if (res) return res;
     return env.ASSETS.fetch(req);
   },

@@ -1,0 +1,158 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import worker, { config } from '../src/worker.js';
+import { handleFeedback } from '../src/pay.js';
+import { orderKey } from '../src/orders.js';
+import { sign } from '../src/session.js';
+import { makeEnv } from './helpers/d1.mjs';
+
+const PAY = { PAYAPP_USER_ID: 'u', PAYAPP_LINK_KEY: 'k', PAYAPP_LINK_VAL: 'v', PAYMENT_ENABLED: '1' };
+const O = 'https://taro.pinda.kr';
+const run = (env, path, init = {}, waits = []) => worker.fetch(new Request(O + path, init), env, { waitUntil: (p) => waits.push(p) });
+const order = (env, body, headers = {}, q = '') => run(env, '/api/order' + q, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+const row = (env, id) => env.DB.raw.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+
+// 결제 통보 한 건. 기본값은 올바른 통보
+function feedback(env, o, over = {}, base = O) {
+  const f = { userid: 'u', linkkey: 'k', linkval: 'v', price: String(o.price), var1: o.id, var2: orderKey('test-secret', o.id), pay_state: '4', mul_no: 'm1', ...over };
+  return worker.fetch(new Request(base + '/api/pay/feedback', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(f) }), env, { waitUntil() {} });
+}
+
+async function newOrder(env, planId = 't3') {
+  const r = await order(env, { planId, question: '이직해도 될까요?' });
+  assert.equal(r.status, 201);
+  const j = await r.json();
+  return { id: j.id, key: j.key, price: row(env, j.id).price, pay: j.pay };
+}
+
+test('주문 만들기: pending, 가격은 상품표, 결제창 값', async () => {
+  const env = makeEnv(PAY);
+  const o = await newOrder(env);
+  assert.match(o.id, /^T[A-Za-z0-9]{21}$/);
+  const r = row(env, o.id);
+  assert.equal(r.state, 'pending');
+  assert.equal(r.price, 9900);
+  assert.equal(JSON.parse(r.data).question, '이직해도 될까요?');
+  assert.equal(o.pay.userid, 'u');
+  assert.equal(o.pay.price, '9900');
+  assert.equal(o.pay.goodname, '타로핀다 3장 상세 풀이');
+  assert.equal(o.pay.feedbackurl, `${O}/api/pay/feedback`);
+  assert.equal(o.pay.returnurl, `${O}/reading/${o.id}?k=${o.key}`);
+  assert.equal(o.pay.var1, o.id);
+  assert.equal(o.pay.var2, o.key);
+});
+
+test('주문 거절: 없는 상품 400, 묶음 비로그인 401, 결제 꺼짐 503', async () => {
+  assert.equal((await order(makeEnv(PAY), { planId: 'nope' })).status, 400);
+  assert.equal((await order(makeEnv(PAY), { planId: 'pack3' })).status, 401);
+  assert.equal((await order(makeEnv({ ...PAY, PAYMENT_ENABLED: '0' }), { planId: 't3' })).status, 503);
+  assert.equal((await order(makeEnv({ ...PAY, SESSION_SECRET: '' }), { planId: 't3' })).status, 500);
+});
+
+test('묶음은 로그인하면 주문된다', async () => {
+  const env = makeEnv(PAY);
+  env.DB.raw.prepare(`INSERT INTO users (id, provider, provider_id, data) VALUES ('u1','kakao','1','{"id":"u1"}')`).run();
+  const cookie = `tp_sess=${encodeURIComponent(sign('test-secret', { uid: 'u1', exp: Date.now() + 60_000 }))}`;
+  const r = await order(env, { planId: 'pack3' }, { cookie });
+  assert.equal(r.status, 201);
+  assert.equal(row(env, (await r.json()).id).user_id, 'u1');
+});
+
+test('올바른 통보 → paid, 알림 1번, 같은 통보가 또 와도 알림은 그대로', async () => {
+  const env = makeEnv(PAY), sent = [];
+  const o = await newOrder(env);
+  const c = config(env, new URL(O));
+  const f = { userid: 'u', linkkey: 'k', linkval: 'v', price: '9900', var1: o.id, var2: o.key, pay_state: '4', mul_no: 'm1' };
+  const send = () => handleFeedback(new Request(O, { method: 'POST', body: new URLSearchParams(f) }), c, env.DB, (kind, ord) => sent.push([kind, ord.id]));
+  assert.equal(await (await send()).text(), 'SUCCESS');
+  assert.equal(row(env, o.id).state, 'paid');
+  assert.equal(row(env, o.id).mul_no, 'm1');
+  assert.ok(row(env, o.id).paid_at);
+  assert.equal(await (await send()).text(), 'SUCCESS');
+  assert.deepEqual(sent, [['paid', o.id]]);
+});
+
+test('위조 통보는 FAIL이고 주문은 그대로', async () => {
+  const env = makeEnv(PAY);
+  const o = await newOrder(env);
+  for (const over of [{ price: '9000' }, { linkkey: 'x' }, { linkval: 'x' }, { userid: 'x' }, { var2: 'wrongkey' }, { var1: 'R' + 'a'.repeat(21) }, { var1: 'T' + 'a'.repeat(21) }]) {
+    assert.equal(await (await feedback(env, o, over)).text(), 'FAIL', JSON.stringify(over));
+  }
+  assert.equal(row(env, o.id).state, 'pending');
+});
+
+test('API 키가 있으면 hash도 맞아야 한다', async () => {
+  const env = makeEnv({ ...PAY, PAYAPP_API_KEY: 'ak' });
+  const o = await newOrder(env);
+  assert.equal(await (await feedback(env, o, { hash: 'bad', responsedate: '2026' })).text(), 'FAIL');
+  const { createHash } = await import('node:crypto');
+  const hash = createHash('sha256').update('u' + '2026' + 'ak').digest('hex');
+  assert.equal(await (await feedback(env, o, { hash, responsedate: '2026' })).text(), 'SUCCESS');
+});
+
+test('결제된 주문에 다른 결제번호가 오면 상태는 그대로, extraPaid에 기록', async () => {
+  const env = makeEnv(PAY);
+  const o = await newOrder(env);
+  await feedback(env, o);
+  assert.equal(await (await feedback(env, o, { mul_no: 'm2' })).text(), 'SUCCESS');
+  const r = row(env, o.id);
+  assert.equal(r.state, 'paid');
+  assert.equal(r.mul_no, 'm1');
+  assert.deepEqual(JSON.parse(r.data).extraPaid, ['m2']);
+});
+
+test('취소: 결제 전 취소는 주문을 닫지 않고, 결제 후 취소는 canceled', async () => {
+  const env = makeEnv(PAY);
+  const o = await newOrder(env);
+  await feedback(env, o, { pay_state: '9' });
+  assert.equal(row(env, o.id).state, 'pending');
+  await feedback(env, o);
+  await feedback(env, o, { pay_state: '9' });
+  assert.equal(row(env, o.id).state, 'canceled');
+  // 끝난 주문에 새 결제 요청(1)은 FAIL(중복 결제 방지)
+  assert.equal(await (await feedback(env, o, { pay_state: '1' })).text(), 'FAIL');
+});
+
+test('부분 취소는 표시만', async () => {
+  const env = makeEnv(PAY);
+  const o = await newOrder(env);
+  await feedback(env, o);
+  await feedback(env, o, { pay_state: '70' });
+  assert.equal(row(env, o.id).state, 'paid');
+  assert.equal(JSON.parse(row(env, o.id).data).partialCancel, true);
+});
+
+test('http·다른 호스트로 온 통보도 처리한다', async () => {
+  const env = makeEnv(PAY);
+  const o = await newOrder(env);
+  assert.equal(await (await feedback(env, o, {}, 'http://old.example')).text(), 'SUCCESS');
+  assert.equal(row(env, o.id).state, 'paid');
+});
+
+test('상태 조회: 열쇠가 맞아야 한다', async () => {
+  const env = makeEnv(PAY);
+  const o = await newOrder(env);
+  assert.deepEqual(await (await run(env, `/api/order/status?id=${o.id}&k=${o.key}`)).json(), { state: 'pending' });
+  assert.equal((await run(env, `/api/order/status?id=${o.id}&k=bad`)).status, 404);
+});
+
+test('테스트 모드: 결제가 꺼져 있어도 주문되고 mockpay로 paid, 일반 주문은 mockpay 404', async () => {
+  const env = makeEnv({ ...PAY, PAYMENT_ENABLED: '0', REPORT_TEST_KEY: 'tk' });
+  const r = await order(env, { planId: 't5' }, {}, '?test=tk');
+  assert.equal(r.status, 201);
+  const j = await r.json();
+  assert.equal(row(env, j.id).test, 1);
+  assert.equal((await run(env, `/api/order/${j.id}/mockpay?k=${j.key}`, { method: 'POST' })).status, 200);
+  assert.equal(row(env, j.id).state, 'paid');
+
+  const env2 = makeEnv(PAY);
+  const o = await newOrder(env2);
+  assert.equal((await run(env2, `/api/order/${o.id}/mockpay?k=${o.key}`, { method: 'POST' })).status, 404);
+  assert.equal(row(env2, o.id).state, 'pending');
+});
+
+test('테스트 키가 틀리면 테스트 주문이 아니다', async () => {
+  const env = makeEnv({ ...PAY, REPORT_TEST_KEY: 'tk' });
+  const j = await (await order(env, { planId: 't3' }, {}, '?test=nope')).json();
+  assert.equal(row(env, j.id).test, 0);
+});
