@@ -1,6 +1,36 @@
+# 배포: 사용자가 "배포해"라고 할 때만 npx wrangler deploy (docs/stage2-setup.md 참고)
+# 비밀값은 여기 넣지 말고 npx wrangler secret put 이름 / 로컬은 .dev.vars
 name = "taropinda"
+main = "src/worker.js"
 compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
 
-# 1단계 프로토타입: 정적 자산만. Worker 로직은 2단계에서 붙인다.
+# 도메인은 배포 때 켠다
+# routes = [{ pattern = "taro.pinda.kr", custom_domain = true }]
+
+# Worker가 정적 파일보다 먼저 받아 /api·/admin·주소 이동을 처리
 [assets]
 directory = "public"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "auto-trailing-slash"
+not_found_handling = "none"
+
+# 홍콩 등 Anthropic 미지원 지역에서 Claude 호출이 막히는 걸 피하려고 서울 근처에서 실행(사주와 같음)
+[placement]
+region = "gcp:asia-northeast3"
+
+# database_id는 원격 D1을 만든 뒤 바꾼다. 지금은 로컬(--local) 전용 자리표시.
+[[d1_databases]]
+binding = "DB"
+database_name = "taroai"
+database_id = "local-only"
+
+[[send_email]]
+name = "NOTIFY_MAIL"
+
+[vars]
+PAYMENT_ENABLED = "0"
+
+[observability]
+enabled = true
