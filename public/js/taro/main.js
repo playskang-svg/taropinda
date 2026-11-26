@@ -5,7 +5,7 @@ import { createSound } from './sound.js';
 const sound = createSound();
 window.__taroSound = sound;
 const root = document.getElementById('ritual');
-const deckSel = document.getElementById('deckSel');
+const DECK = 'night-gold'; // 2026-11-26 사용자 선택(시안 1 밤하늘 금박), 78장 전부 그림 있음
 const needSel = document.getElementById('needSel');
 const soundBtn = document.getElementById('soundBtn');
 
@@ -27,10 +27,9 @@ const mount = () => {
   view?.destroy();
   sound.fadeOut(600);
   const need = Number(needSel.value);
-  view = mountRitual(root, { need, deck: deckSel.value, positions: SPREADS[need], sound });
+  view = mountRitual(root, { need, deck: DECK, positions: SPREADS[need], sound });
 };
 needSel.addEventListener('change', mount);
-deckSel.addEventListener('change', () => view.setDeck(deckSel.value));
 mount();
 
 // 반짝이는 빛 입자

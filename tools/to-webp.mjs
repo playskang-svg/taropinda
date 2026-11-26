@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const RAW = 'assets-src/decks/raw', OUT = 'public/proto/decks', W = 600, H = 900, MAX_KB = 120;
 
-for (const deck of await readdir(RAW)) {
+for (const deck of (await readdir(RAW)).filter(d => d !== 'rejects')) { // rejects/ = 불합격 원본 보관
   await mkdir(join(OUT, deck), { recursive: true });
   for (const f of (await readdir(join(RAW, deck))).filter(f => f.endsWith('.png'))) {
     const out = join(OUT, deck, f.replace(/\.png$/, '.webp'));
