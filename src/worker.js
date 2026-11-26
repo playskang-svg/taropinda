@@ -1,0 +1,40 @@
+// Worker 입구: /api/*·/admin을 먼저 받고 나머지는 public/ 정적 파일로 넘긴다.
+import { BRAND } from './brand.js';
+import { json, redirect } from './http.js';
+
+const SERVE_HOSTS = [BRAND.host, 'localhost', '127.0.0.1'];
+// PayApp 결제 통보는 http·옛 호스트로 와도 받아야 한다(리다이렉트하면 통보가 사라짐)
+const FEEDBACK = '/api/pay/feedback';
+const trim = (v) => (typeof v === 'string' ? v.trim() : v) || '';
+
+export function config(env, url) {
+  const local = url.hostname !== BRAND.host;
+  return {
+    origin: local ? url.origin : BRAND.origin,
+    secret: trim(env.SESSION_SECRET),
+    payOn: env.PAYMENT_ENABLED === '1',
+    admin: trim(env.ADMIN_PASSWORD),
+    testKey: trim(env.REPORT_TEST_KEY),
+    devIds: trim(env.DEV_USER_IDS).split(',').map(s => s.trim()).filter(Boolean),
+    kakao: { id: trim(env.KAKAO_REST_API_KEY), secret: trim(env.KAKAO_CLIENT_SECRET) },
+    google: { id: trim(env.GOOGLE_CLIENT_ID), secret: trim(env.GOOGLE_CLIENT_SECRET) },
+    payapp: { userid: trim(env.PAYAPP_USER_ID), linkkey: trim(env.PAYAPP_LINK_KEY), linkval: trim(env.PAYAPP_LINK_VAL), apiKey: trim(env.PAYAPP_API_KEY) },
+    notify: { from: trim(env.NOTIFY_FROM), to: trim(env.NOTIFY_TO) },
+  };
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    if (url.protocol === 'http:' && !local && url.pathname !== FEEDBACK) {
+      url.protocol = 'https:';
+      return redirect(url.toString(), 301);
+    }
+    if (!SERVE_HOSTS.includes(url.hostname) && url.pathname !== FEEDBACK) {
+      return redirect(BRAND.origin + url.pathname + url.search, 301);
+    }
+    if (url.pathname === '/api/health') return json({ ok: true, name: BRAND.name });
+    return env.ASSETS.fetch(req);
+  },
+};
