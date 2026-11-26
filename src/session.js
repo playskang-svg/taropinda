@@ -1,0 +1,36 @@
+// 서명 토큰·쿠키·현재 사용자 (사주 src/worker.js:196-231에서 이식)
+import crypto from 'node:crypto';
+import { BRAND } from './brand.js';
+
+const hmac = (secret, s) => crypto.createHmac('sha256', secret).update(s).digest('base64url');
+
+export const sign = (secret, obj) => {
+  const p = Buffer.from(JSON.stringify(obj)).toString('base64url');
+  return `${p}.${hmac(secret, p)}`;
+};
+
+export function verify(secret, token) {
+  if (!secret || typeof token !== 'string' || !token.includes('.')) return null;
+  const [p, s] = token.split('.');
+  const good = hmac(secret, p);
+  if (s.length !== good.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(good))) return null;
+  try {
+    const o = JSON.parse(Buffer.from(p, 'base64url'));
+    return o.exp && o.exp < Date.now() ? null : o;
+  } catch { return null; }
+}
+
+export const readCookies = (req) => Object.fromEntries((req.headers.get('cookie') || '').split(';').filter(s => s.includes('=')).map(x => {
+  const i = x.indexOf('=');
+  return [x.slice(0, i).trim(), decodeURIComponent(x.slice(i + 1).trim())];
+}));
+
+export const setCookie = (name, val, maxAgeSec, secure) =>
+  `${name}=${encodeURIComponent(val)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure ? '; Secure' : ''}`;
+
+export async function currentUser(c, db, req) {
+  const s = verify(c.secret, readCookies(req)[BRAND.cookies.session]);
+  if (!s?.uid) return null;
+  const row = await db.prepare('SELECT data FROM users WHERE id = ?').bind(s.uid).first();
+  return row ? JSON.parse(row.data) : null;
+}
