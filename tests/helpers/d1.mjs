@@ -22,7 +22,8 @@ export function makeD1() {
   return {
     raw: db,
     prepare: (sql) => new Stmt(db, sql),
-    batch: async (stmts) => Promise.all(stmts.map(s => s.run())),
+    // 진짜 D1 batch처럼 문장마다 { results } (INSERT여도 실행된다)
+    batch: async (stmts) => Promise.all(stmts.map(s => s.all())),
   };
 }
 
