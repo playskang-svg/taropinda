@@ -2,6 +2,8 @@
 import { BRAND } from './brand.js';
 import { json, redirect } from './http.js';
 import { handleAuth } from './auth.js';
+import { currentUser, isOwner } from './session.js';
+import { recordHit } from './traffic.js';
 
 const SERVE_HOSTS = [BRAND.host, 'localhost', '127.0.0.1'];
 // PayApp 결제 통보는 http·옛 호스트로 와도 받아야 한다(리다이렉트하면 통보가 사라짐)
@@ -37,6 +39,16 @@ export default {
     }
     if (url.pathname === '/api/health') return json({ ok: true, name: BRAND.name });
     const c = config(env, url);
+    if (req.method === 'POST' && url.pathname === '/api/hit') {
+      // 유입 집계: 실패해도 화면에는 영향 없게 항상 204. 사주와 달리 로그인한 개발 계정도 뺀다
+      try {
+        if (!isOwner(c, req, await currentUser(c, env.DB, req))) {
+          const body = JSON.parse((await req.text()).slice(0, 2000));
+          await recordHit(env.DB, body, { ua: req.headers.get('user-agent') || '', host: url.hostname });
+        }
+      } catch (e) { console.error('[hit]', e.message); }
+      return new Response(null, { status: 204 });
+    }
     const res = await handleAuth(req, url, c, env);
     if (res) return res;
     return env.ASSETS.fetch(req);

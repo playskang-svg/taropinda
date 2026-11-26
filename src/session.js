@@ -28,6 +28,13 @@ export const readCookies = (req) => Object.fromEntries((req.headers.get('cookie'
 export const setCookie = (name, val, maxAgeSec, secure) =>
   `${name}=${encodeURIComponent(val)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure ? '; Secure' : ''}`;
 
+// 운영자 본인 방문은 집계에서 뺀다: 관리자 로그인 때 심는 owner·admin 쿠키 또는 개발 계정(DEV_USER_IDS)
+export function isOwner(c, req, me) {
+  const k = readCookies(req);
+  return !!(verify(c.secret, k[BRAND.cookies.owner])?.owner || verify(c.secret, k[BRAND.cookies.admin])?.admin
+    || (me && c.devIds.includes(me.id)));
+}
+
 export async function currentUser(c, db, req) {
   const s = verify(c.secret, readCookies(req)[BRAND.cookies.session]);
   if (!s?.uid) return null;
