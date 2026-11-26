@@ -1,0 +1,40 @@
+# 2단계 서버를 실제로 켤 때 할 일
+
+지금은 로컬(`npm run dev`)에서만 돈다. 운영에 올리는 일은 ASL님이 "배포해"라고 할 때 아래 순서로 한다. ★는 ASL님이 콘솔에서 직접 해야 하는 일이다.
+
+## 1. Cloudflare
+
+1. D1 만들기: `npx wrangler d1 create taroai` → 나온 `database_id`를 `wrangler.toml`의 `local-only` 자리에 넣는다.
+2. 표 만들기: `npx wrangler d1 execute taroai --remote --file schema.sql`
+3. 비밀값 넣기(`npx wrangler secret put 이름`):
+   - `SESSION_SECRET` (긴 무작위 문자열, 사주와 다른 값)
+   - `ADMIN_PASSWORD`
+   - `REPORT_TEST_KEY` (테스트 결제용, 남에게 알리지 않음)
+   - `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`(쓰는 경우)
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+   - `PAYAPP_USER_ID`, `PAYAPP_LINK_KEY`, `PAYAPP_LINK_VAL`, `PAYAPP_API_KEY`
+   - `DEV_USER_IDS` (집계에서 뺄 개발 계정 id, 쉼표로 구분)
+4. `wrangler.toml` `[vars]`에 `NOTIFY_FROM`(예: noreply@pinda.kr), `NOTIFY_TO`(알림 받을 주소)를 넣는다. ★ 받는 주소는 Cloudflare Email Routing에서 확인 메일을 눌러 둔다.
+5. `wrangler.toml`의 `routes` 주석을 풀어 taro.pinda.kr을 연결한다.
+6. 결제를 열 때 `PAYMENT_ENABLED = "1"`로 바꾼다(그 전에는 테스트 키로만 주문된다).
+
+## 2. 로그인 콘솔 ★
+
+- 카카오 개발자 콘솔(사주와 같은 앱): Redirect URI에 `https://taro.pinda.kr/api/auth/kakao/callback` 추가, 플랫폼 Web 도메인에 `https://taro.pinda.kr` 추가
+- 구글 클라우드 콘솔(사주와 같은 OAuth 클라이언트): 승인된 리디렉션 URI에 `https://taro.pinda.kr/api/auth/google/callback` 추가
+
+## 3. PayApp ★
+
+- 판매자 관리 화면에서 새 사이트(taro.pinda.kr)·타로 상품 등록이나 심사가 필요한지 확인한다.
+- 결제 통보 주소는 주문마다 `https://taro.pinda.kr/api/pay/feedback`으로 넘어간다(따로 등록할 필요가 없는지도 같이 확인).
+
+## 4. 저장소
+
+- GitHub에 새 저장소를 만들고 이 저장소를 올린다(GitHub Actions 결제 문제가 풀리기 전까지 배포는 `npx wrangler deploy`로 직접).
+
+## 5. 올린 뒤 확인
+
+- `https://taro.pinda.kr/api/health` → `{"ok":true,...}`
+- `/admin`에서 로그인 → 표 세 개
+- 테스트 키로 주문 → 가짜 결제 → 관리자 최근 주문에 "(테스트)"로 보임
+- 카카오·구글 로그인 한 번씩 → 관리자 최근 로그인에 보임

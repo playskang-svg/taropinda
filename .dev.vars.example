@@ -1,0 +1,16 @@
+# 로컬 실행용(npm run dev). 이 파일을 .dev.vars로 복사하고 값을 채운다. .dev.vars는 커밋하지 않는다.
+# 운영 값은 npx wrangler secret put 이름 으로 넣는다(docs/stage2-setup.md).
+SESSION_SECRET=
+ADMIN_PASSWORD=
+REPORT_TEST_KEY=
+DEV_USER_IDS=
+KAKAO_REST_API_KEY=
+KAKAO_CLIENT_SECRET=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+PAYAPP_USER_ID=
+PAYAPP_LINK_KEY=
+PAYAPP_LINK_VAL=
+PAYAPP_API_KEY=
+NOTIFY_FROM=
+NOTIFY_TO=

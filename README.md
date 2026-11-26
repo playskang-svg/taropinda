@@ -2,9 +2,11 @@
 
 사주핀다(saju.pinda.kr)와 뼈대가 같은 타로 사이트입니다. 기획서는 `docs/2026-11-25-taro-pinda-design.md`에 있습니다.
 
-## 지금 단계: 1단계 프로토타입
+## 지금 단계: 2단계 서버 뼈대 (로컬 전용, 배포 안 함)
 
-카드를 섞고 펼친 뒤 N장을 골라 뒤집는 의식 화면을 휴대폰에서 직접 만져 보는 용도입니다. 서버 로직, 결제, 풀이는 아직 없습니다.
+- 1단계: 카드를 섞고 펼친 뒤 N장을 골라 뒤집는 의식 화면
+- 2단계: 사주핀다에서 옮긴 카카오·구글 로그인, 주문과 PayApp 결제 통보 검증, 유입 측정, 결제 알림 메일, 관리자(`/admin`). 풀이 문장·선생님·결제 화면은 아직 없습니다(4·5단계).
+- 운영에 켤 때 할 일: `docs/stage2-setup.md`
 
 휴대폰 확인용 아티팩트: https://claude.ai/artifact/DxYnaBXA2wmXdCTT5UXuBt (비공개, `public/artifact.html` + `files`로 올림)
 
@@ -17,9 +19,13 @@
 
 ```bash
 npm install
-npm test          # node --test (카드·뽑기·상태·배치·소리)
-npm run dev       # http://localhost:8798
+npm test          # node --test (화면 + 서버, D1은 node:sqlite로 흉내)
+cp .dev.vars.example .dev.vars   # 로컬 비밀값(SESSION_SECRET·ADMIN_PASSWORD·REPORT_TEST_KEY 등) 채우기
+npm run db:local  # 로컬 D1(taroai)에 schema.sql
+npm run dev       # http://localhost:8798, 관리자 /admin
 ```
+
+테스트 주문: `POST /api/order?test=<REPORT_TEST_KEY>` → `POST /api/order/<id>/mockpay?k=<key>` → 관리자 최근 주문에 "(테스트)"로 보입니다.
 
 ## 덱 그림 만들기
 
@@ -39,7 +45,15 @@ npm run dev       # http://localhost:8798
 | `public/js/taro/fan.js` | 부채꼴·배열 자리 배치, 연출 시간 |
 | `public/js/taro/sound.js` | 배경음·효과음·끄기 기억 |
 | `public/js/taro/ritual-view.js` | 화면(DOM) |
+| `src/brand.js` | 이름·주소·쿠키 이름·상품·가격(다른 파일에 직접 쓰지 않음, 테스트가 검사) |
+| `src/worker.js` | 입구: http→https, 정식 주소로 이동, 라우트 순서 |
+| `src/session.js` · `src/auth.js` | 서명 쿠키, 카카오·구글 로그인 |
+| `src/orders.js` · `src/pay.js` | 주문 저장, PayApp 결제창 값·통보 검증·상태표, 테스트 결제 |
+| `src/traffic.js` · `public/js/hit.js` | 유입 측정(운영자·개발 계정 제외) |
+| `src/notify.js` | 결제·환불 알림 메일 |
+| `src/admin.js` · `public/admin.html` | 관리자 로그인과 주문·유입·로그인 현황 |
+| `schema.sql` | D1 표 다섯 개 |
 
 ## 다음 단계
 
-의식 화면은 어두운 밤하늘로 유지합니다(2026-11-26 사용자 결정). 다음은 2단계입니다. 2단계는 서버 뼈대(사주핀다 공통 부품 이식)입니다. 기획서 13장을 보세요.
+의식 화면은 어두운 밤하늘로 유지합니다(2026-11-26 사용자 결정). 다음은 기획서 13장 4번(해석 문장·배열 규칙·AI 총평)입니다.

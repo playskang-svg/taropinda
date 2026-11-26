@@ -2,3 +2,4 @@ node_modules
 .wrangler
 assets-src/decks/raw
 .superpowers
+.dev.vars

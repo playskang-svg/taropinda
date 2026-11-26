@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/",
-    "dev": "wrangler dev --port 8798"
+    "dev": "wrangler dev --local --port 8798",
+    "db:local": "wrangler d1 execute taroai --local --file schema.sql"
   },
   "devDependencies": {
     "sharp": "^0.35.5",
