@@ -72,6 +72,18 @@ test('올바른 통보 → paid, 알림 1번, 같은 통보가 또 와도 알림
   assert.deepEqual(sent, [['paid', o.id]]);
 });
 
+test('Worker 연결: 결제 통보 뒤 알림 메일이 한 통 나간다', async () => {
+  const sent = [];
+  const env = makeEnv({ ...PAY, NOTIFY_FROM: 'noreply@pinda.kr', NOTIFY_TO: 'me@example.com', NOTIFY_MAIL: { send: async (m) => { sent.push(m); } } });
+  const o = await newOrder(env);
+  const f = { userid: 'u', linkkey: 'k', linkval: 'v', price: '9900', var1: o.id, var2: o.key, pay_state: '4', mul_no: 'm1' };
+  const waits = [];
+  const r = await run(env, '/api/pay/feedback', { method: 'POST', body: new URLSearchParams(f) }, waits);
+  assert.equal(await r.text(), 'SUCCESS');
+  await Promise.all(waits);
+  assert.equal(sent.length, 1);
+});
+
 test('위조 통보는 FAIL이고 주문은 그대로', async () => {
   const env = makeEnv(PAY);
   const o = await newOrder(env);
