@@ -5,7 +5,9 @@
   "scripts": {
     "test": "node --test tests/",
     "dev": "wrangler dev --local --port 8798",
-    "db:local": "wrangler d1 execute taroai --local --file schema.sql"
+    "db:local": "wrangler d1 execute taroai --local --file schema.sql",
+    "cards:check": "node tools/check-cards.mjs",
+    "cards:build": "node tools/build-cards.mjs"
   },
   "devDependencies": {
     "sharp": "^0.35.5",
