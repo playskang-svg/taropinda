@@ -53,7 +53,9 @@ export function ruleSummary(lib, { genre, picks }) {
   const adviceCard = x.cards.find(c => c.role === 'advice') || last;
   const paras = [
     x.patterns.length ? `${patternText(x.patterns[0]).short} ${last.line}` : last.line,
-    words.length ? `이번 풀이의 열쇠말은 ${ida(words.join(', '))}. 카드마다 결은 달라도 이 말들이 한 방향을 가리키고 있어요.` : '카드마다 결은 달라도 지금의 마음을 한 방향으로 비춰 주고 있어요.',
+    x.cards.length === 1
+      ? (last.keywords.length ? `이 카드의 열쇠말은 ${ida(last.keywords.join(', '))}. 한 장이 지금 마음에 가장 필요한 이야기를 짚어 주고 있어요.` : '한 장이 지금 마음에 가장 필요한 이야기를 짚어 주고 있어요.')
+      : words.length ? `이번 풀이의 열쇠말은 ${ida(words.join(', '))}. 카드마다 결은 달라도 이 말들이 한 방향을 가리키고 있어요.` : '카드마다 결은 달라도 지금의 마음을 한 방향으로 비춰 주고 있어요.',
     `지금 할 수 있는 일부터 시작해 보세요. ${adviceCard.advice}`,
   ];
   if (x.patterns.length) paras.push(patternText(x.patterns[0]).long);

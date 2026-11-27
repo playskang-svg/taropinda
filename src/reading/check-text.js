@@ -8,7 +8,8 @@ export function checkText(str) {
   const s = String(str ?? '');
   const out = [];
   for (const w of FORBIDDEN) if (s.includes(w)) out.push(`금지어: ${w}`);
-  if (s.includes('**') || /(^|\n)\s*#/.test(s) || /\[[^\]]*\]\([^)]*\)/.test(s)) out.push('마크다운');
+  // 굵게·기울임(*…*), 줄 첫머리 제목(#)·목록(-, *, •, 1.), 링크 문법
+  if (s.includes('**') || /\*[^*\n]+\*/.test(s) || /(^|\n)\s*(#|[-*•]\s|\d+[.)]\s)/.test(s) || /\[[^\]]*\]\([^)]*\)/.test(s)) out.push('마크다운');
   for (const sen of sentences(s)) {
     const core = sen.replace(/[.?!…~"'”’)\]\s]+$/u, '');
     const last = core.slice(-1);

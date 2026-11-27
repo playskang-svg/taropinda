@@ -63,9 +63,11 @@ export async function aiSummary(env, lib, { genre, picks, question }, { fetchFn 
     const data = await res.json();
     const text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
     if (!text) return rule('empty');
-    const paragraphs = text.split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
-    if (paragraphs.length < 3 || paragraphs.length > 5) return rule(`문단 ${paragraphs.length}개`);
-    const problems = paragraphs.flatMap(checkText);
+    // 줄바꿈을 합치기 전에 검사해야 문단 안의 제목·목록 기호가 잡힌다
+    const raw = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+    if (raw.length < 3 || raw.length > 5) return rule(`문단 ${raw.length}개`);
+    const problems = raw.flatMap(checkText);
+    const paragraphs = raw.map(p => p.replace(/\s*\n\s*/g, ' '));
     if (problems.length) return rule(problems[0]);
     return { source: 'ai', paragraphs };
   } catch (e) {

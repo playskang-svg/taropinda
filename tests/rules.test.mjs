@@ -45,6 +45,8 @@ test('패턴·속도·고지 문장은 말투 검사 통과', () => {
   assert.equal(Object.keys(pt.rank).length, 14);
   assert.deepEqual(Object.keys(TIMING).sort(), ['cups', 'major', 'pentacles', 'swords', 'wands']);
   for (const t of texts) assert.deepEqual(checkText(t), [], t);
+  // 규칙은 '절반 이상'·'2장 이상'에서 켜지므로 '넘게'라고 쓰면 사실과 다르다
+  for (const t of texts) assert.ok(!t.includes('넘게'), t);
   assert.match(DISCLAIMER, /타로의 상징으로 지금 마음과 흐름을 비춰 보는 해석입니다\. 좋은 흐름은 더 살리고, 막힌 곳은 미리 알아 피해 갈 수 있도록 돕습니다\./);
   assert.match(DISCLAIMER, /의료/);
   for (const t of Object.values(TIMING)) assert.match(t, /흔히/);

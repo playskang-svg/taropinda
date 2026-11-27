@@ -52,6 +52,10 @@ for (const [genre, picks] of Object.entries(PICKS)) {
   });
 }
 
+test('1장 규칙 총평은 여러 장 흐름을 지어내지 않음', () => {
+  for (const genre of ['today', 'yesno']) assert.ok(!ruleSummary(LIB, { genre, picks: PICKS[genre] }).join(' ').includes('카드마다'), genre);
+});
+
 test('규칙 총평은 3~4문단', () => {
   for (const [genre, picks] of Object.entries(PICKS)) {
     const s = ruleSummary(LIB, { genre, picks });

@@ -84,6 +84,18 @@ test('마크다운 섞인 답이면 규칙 총평', async () => {
   assert.equal(r.source, 'rule');
 });
 
+test('문단 안의 제목·목록 기호도 마크다운으로 걸러냄', async () => {
+  for (const bad of [
+    GOOD.replace('충분해요.', '충분해요.\n# 정리\n가볍게 해 보세요.'),
+    GOOD.replace('충분해요.', '충분해요.\n- 먼저 연락해 보세요.'),
+    GOOD.replace('충분해요.', '충분해요.\n1. 먼저 연락해 보세요.'),
+    GOOD.replace('탑으로', '*탑*으로'),
+  ]) {
+    const r = await aiSummary(ENV, LIB, ARGS, { fetchFn: fakeFetch(bad) });
+    assert.equal(r.source, 'rule', bad.slice(-40));
+  }
+});
+
 test('문단 수가 3~5가 아니면 규칙 총평', async () => {
   const r = await aiSummary(ENV, LIB, ARGS, { fetchFn: fakeFetch('한 문단뿐이에요. 짧아요.') });
   assert.equal(r.source, 'rule');
