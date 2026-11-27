@@ -1,6 +1,7 @@
 // 진입점: 상단 조작(장르·소리)과 의식 화면을 연결한다.
 import { mountRitual } from './ritual-view.js';
-import { GENRES, genreById, ROLES } from './genres.js';
+import { GENRES, genreById } from './genres.js';
+import { httpApi } from './api.js';
 import { createSound } from './sound.js';
 
 const sound = createSound();
@@ -25,12 +26,13 @@ soundBtn.addEventListener('click', () => {
 paintSound();
 
 let view;
+// 운영자면 결과 판에 상세 풀이 미리보기 링크가 붙는다
+let isOwner = false;
+httpApi.owner().then(v => { isOwner = v; });
 const mount = () => {
   view?.destroy();
   sound.fadeOut(600);
-  const genre = genreById(genreSel.value);
-  const positions = genre.spread.map(r => ROLES[r].label);
-  view = mountRitual(root, { need: positions.length, deck: DECK, positions, sound });
+  view = mountRitual(root, { genre: genreById(genreSel.value), deck: DECK, sound, owner: () => isOwner });
 };
 genreSel.addEventListener('change', mount);
 mount();

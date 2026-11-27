@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { resultHtml } from '../public/js/taro/result-view.js';
+import { genreById } from '../public/js/taro/genres.js';
+
+const reading = {
+  cards: [
+    { id: 'm16-tower', ko: '탑', reversed: false, roleLabel: '과거', keywords: ['급변', '깨달음', '<b>해방</b>'], line: '무너진 자리에서 새 길이 보여요.' },
+    { id: 'cups-01', ko: '컵 에이스', reversed: true, roleLabel: '현재', keywords: ['막힌 마음', '서운함', '회복'], line: '마음을 꺼내기 어려운 때예요.' },
+  ],
+  summary: '큰 카드가 많이 나와서 삶의 흐름이 크게 움직이는 때예요.',
+};
+
+test('카드마다 이름·방향·키워드·한 줄, 전체 한 문장', () => {
+  const h = resultHtml({ reading, genre: genreById('love'), plan: { id: 't3', price: 9900 }, owner: false, drawId: 'Dabc' });
+  for (const t of ['탑', '컵 에이스', '과거', '현재', '정방향', '역방향', '급변', '무너진 자리에서', reading.summary]) assert.ok(h.includes(t), t);
+});
+
+test('글자는 이스케이프', () => {
+  const h = resultHtml({ reading, genre: genreById('love'), plan: null, owner: false, drawId: 'D1' });
+  assert.ok(h.includes('&lt;b&gt;해방&lt;/b&gt;'));
+  assert.ok(!h.includes('<b>해방'));
+});
+
+test('유료 장르: 선생님·가격이 적힌 비활성 버튼', () => {
+  const h = resultHtml({ reading, genre: genreById('love'), plan: { id: 't3', price: 9900 }, owner: false, drawId: 'D1' });
+  assert.match(h, /루나 선생님 상세 풀이 열기 9,900원/);
+  assert.match(h, /<button[^>]*class="paid"[^>]*disabled/);
+});
+
+test('무료 장르는 결제 버튼 없음', () => {
+  const h = resultHtml({ reading: { ...reading, cards: reading.cards.slice(0, 1) }, genre: genreById('today'), plan: null, owner: false, drawId: 'D1' });
+  assert.ok(!h.includes('class="paid"'));
+});
+
+test('운영자에게만 미리보기 링크', () => {
+  const args = { reading, genre: genreById('love'), plan: { id: 't3', price: 9900 }, drawId: 'Dxyz' };
+  assert.ok(!resultHtml({ ...args, owner: false }).includes('/reading/'));
+  assert.match(resultHtml({ ...args, owner: true }), /href="\/reading\/Dxyz\/preview"/);
+});
+
+test('예/아니오 기울기', () => {
+  const h = resultHtml({ reading: { ...reading, cards: reading.cards.slice(0, 1), yesno: { lean: 'wait', line: '조금 더 지켜보는 게 좋아요.' } }, genre: genreById('yesno'), plan: null, owner: false, drawId: 'D1' });
+  assert.match(h, /지켜/);
+  assert.ok(h.includes('조금 더 지켜보는 게 좋아요.'));
+});
+
+test('풀이가 없으면 다시 열어 달라는 안내', () => {
+  const h = resultHtml({ reading: null, genre: genreById('love'), plan: null, owner: false, drawId: null });
+  assert.match(h, /풀이는 잠시 뒤 다시 열어 주세요/);
+  assert.match(h, /class="again"/);
+});

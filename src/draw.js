@@ -2,6 +2,7 @@
 // 그래서 무료로 본 카드와 결제 뒤 상세 풀이의 카드가 늘 같다.
 import crypto from 'node:crypto';
 import { json } from './http.js';
+import { planById } from './brand.js';
 import { currentUser, isOwner } from './session.js';
 import { makeDraw } from '../public/js/taro/draw.js';
 import { genreById } from '../public/js/taro/genres.js';
@@ -61,7 +62,8 @@ export async function handleDraw(req, url, c, env, { lib = CARD_LIB, fetchFn = f
     const { order } = makeDraw();
     await db.prepare('INSERT INTO draws (id, genre, deck, picks, question, user_id, created_at, data) VALUES (?, ?, ?, NULL, ?, ?, ?, ?)')
       .bind(id, genre.id, DECK, question, me?.id || null, new Date().toISOString(), JSON.stringify({ order })).run();
-    return json({ id, need: genre.spread.length, order }, 201);
+    const plan = genre.planId ? planById(genre.planId) : null;
+    return json({ id, need: genre.spread.length, order, plan: plan ? { id: plan.id, price: plan.price } : null }, 201);
   }
 
   if (m === 'POST' && (hit = p.match(new RegExp(`^/api/draw/${DRAW_ID}/picks$`)))) {

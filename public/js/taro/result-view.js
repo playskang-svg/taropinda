@@ -1,0 +1,21 @@
+// 무료 풀이 결과 판(HTML 문자열). 의식 화면이 카드를 다 뒤집은 뒤 아래에 띄운다.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const won = n => `${Number(n).toLocaleString('ko-KR')}원`;
+const LEAN = { yes: '예 쪽으로 기울어요', no: '아니오 쪽으로 기울어요', wait: '조금 더 지켜보세요' };
+
+export function resultHtml({ reading, genre, plan, owner, drawId }) {
+  const again = '<button type="button" class="again">다시 뽑기</button>';
+  if (!reading) return `<div class="r-empty"><p>풀이는 잠시 뒤 다시 열어 주세요.</p>${again}</div>`;
+  const cards = reading.cards.map(c => `<li class="r-card">
+  <div class="r-head"><b>${esc(c.ko)}</b><span class="${c.reversed ? 'rev' : ''}">${esc(c.roleLabel)} · ${c.reversed ? '역방향' : '정방향'}</span></div>
+  <ul class="r-kw">${c.keywords.map(k => `<li>${esc(k)}</li>`).join('')}</ul>
+  <p>${esc(c.line)}</p></li>`).join('');
+  const yesno = reading.yesno ? `<p class="r-lean r-${esc(reading.yesno.lean)}"><b>${LEAN[reading.yesno.lean] || ''}</b> ${esc(reading.yesno.line)}</p>` : '';
+  const paid = plan ? `<button type="button" class="paid" disabled aria-disabled="true">${esc(genre.teacher)} 선생님 상세 풀이 열기 ${won(plan.price)}</button>
+  <p class="r-note">결제는 곧 열려요.</p>` : '';
+  const preview = owner && drawId ? `<a class="r-preview" href="/reading/${encodeURIComponent(drawId)}/preview" target="_blank" rel="noopener">상세 풀이 미리보기(운영자)</a>` : '';
+  return `<h2 class="r-title">${esc(genre.label)} 풀이</h2>
+${yesno}<p class="r-sum">${esc(reading.summary)}</p>
+<ol class="r-cards">${cards}</ol>
+${paid}${preview}${again}`;
+}

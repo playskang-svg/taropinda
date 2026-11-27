@@ -129,3 +129,13 @@ test('미리보기: 고르기 전이면 404', async () => {
   const d = await (await post('/api/draw', { genre: 'love' })).json();
   assert.equal((await call(`/reading/${d.id}/preview`, { headers: { cookie: ownerCookie } })).status, 404);
 });
+
+test('뽑기 응답에 상품 정보(유료 장르만)', async () => {
+  const { post } = setup();
+  const love = await (await post('/api/draw', { genre: 'love' })).json();
+  assert.deepEqual(love.plan, { id: 't3', price: 9900 });
+  const life = await (await post('/api/draw', { genre: 'life' })).json();
+  assert.deepEqual(life.plan, { id: 'celtic', price: 19800 });
+  const today = await (await post('/api/draw', { genre: 'today' })).json();
+  assert.equal(today.plan, null);
+});

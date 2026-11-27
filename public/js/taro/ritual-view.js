@@ -1,6 +1,10 @@
 // 의식 화면: 섞기 → 부채꼴 펼치기 → N장 고르기 → 한 장씩 뒤집기.
 // 상태는 ritual-state, 배치는 fan, 소리는 sound가 맡고 여기서는 DOM만 다룬다.
+// 섞기는 서버(api.start)가 정하고, 다 고르면 api.picks 로 무료 풀이를 받는다. 서버가 안 되면 로컬로 섞는다.
 import { cardById } from './cards.js';
+import { ROLES } from './genres.js';
+import { httpApi } from './api.js';
+import { resultHtml } from './result-view.js';
 import { makeDraw } from './draw.js';
 import { createRitual, reduce, pickedCards } from './ritual-state.js';
 import { cardSize, fanLayout, slotLayout, timings } from './fan.js';
@@ -19,11 +23,14 @@ const MSG = {
 const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
 const deckUrl = (deck, id) => `proto/decks/${deck}/${id}.webp`;
 
-export function mountRitual(root, { need = 3, deck = 'night-gold', positions = Array(need).fill(''), sound = createSound() } = {}) {
+export function mountRitual(root, { genre, deck = 'night-gold', sound = createSound(), api = httpApi, owner = false } = {}) {
+  const positions = genre.spread.map(r => ROLES[r].label);
+  const need = positions.length;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const T = timings(reduced);
   const portrait = () => root.clientWidth < root.clientHeight;
   let state, offset = 0, timers = [];
+  let drawId = null, plan = null, serverP = null, readingP = null, gen = 0;
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
   root.innerHTML = '';
@@ -54,7 +61,14 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = A
     c.append(inner);
     return c;
   });
-  root.append(...slots, ...cards, msg, cta);
+  const ask = el('textarea', 'ask');
+  ask.maxLength = 500;
+  ask.rows = 2;
+  ask.placeholder = '마음속 질문을 적어 주세요 · 비워도 돼요';
+  ask.setAttribute('aria-label', '질문(비워도 돼요)');
+  const panel = el('section', 'result');
+  panel.setAttribute('aria-live', 'polite');
+  root.append(...slots, ...cards, msg, ask, cta, panel);
 
   function setDeck(d) {
     deck = d;
@@ -69,6 +83,10 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = A
     timers = [];
     state = createRitual({ need, draw: makeDraw() });
     offset = 0;
+    gen++;
+    drawId = null; plan = null; serverP = null; readingP = null;
+    panel.hidden = true;
+    panel.innerHTML = '';
     pickedAt.clear();
     cards.forEach((c, i) => {
       c.className = 'card';
@@ -90,7 +108,8 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = A
     const still = root.classList.contains('dragging');
     root.className = `ritual ${state.phase}${still ? ' dragging' : ''}`;
     msg.innerHTML = MSG[state.phase](state);
-    cta.hidden = !(state.phase === 'idle' || state.phase === 'done');
+    cta.hidden = !(state.phase === 'idle' || (state.phase === 'done' && panel.hidden));
+    ask.hidden = state.phase !== 'idle';
     layout();
   }
 
@@ -114,14 +133,16 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = A
         place(c, vw / 2, cy - i * 0.25, ((i * 37) % 7) - 3, 1, w, h);
       });
       msg.style.top = `${cy - h / 2 - 96}px`;
-      cta.style.top = `${cy + h / 2 + 36}px`;
+      ask.style.top = `${cy + h / 2 + 22}px`;
+      cta.style.top = `${cy + h / 2 + 96}px`;
       slots.forEach(s => { s.style.opacity = '0'; s.style.visibility = 'hidden'; });
       return;
     }
 
     const picking = state.phase === 'picking';
     const rest = cards.filter(c => !state.picked.includes(+c.dataset.i));
-    let bottom = vh - 96;
+    // 결과 판이 열리면 카드 자리를 판 위쪽 남은 공간으로 줄여 올린다
+    let bottom = panel.hidden ? vh - 96 : vh - panel.offsetHeight - 12;
     if (picking) {
       const fan = fanLayout({ count: rest.length, viewW: vw, viewH: vh, offset });
       const vis = fan.filter(p => !p.hidden);
@@ -194,6 +215,13 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = A
 
   function startRitual() {
     if (!dispatch({ type: 'shuffle' })) return;
+    const my = gen;
+    // 서버가 정한 순서로 바꿔 끼운다. 실패하면 처음 만든 로컬 순서를 그대로 쓴다
+    serverP = api.start(genre.id, ask.value.trim()).then(d => {
+      if (my !== gen || state.phase !== 'shuffling') return;
+      drawId = d.id; plan = d.plan || null;
+      state = { ...state, draw: { order: d.order } };
+    }).catch(() => {});
     sound.start().then(() => sound.sfx('shuffle'), () => {});
     cards.forEach((c, i) => {
       const { w } = cardSize(root.clientWidth, root.clientHeight);
@@ -202,13 +230,14 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = A
       c.style.setProperty('--delay', `${((i * 53) % 13) / 100}s`);
     });
     render();
-    later(() => {
+    later(() => serverP.then(() => {
+      if (my !== gen) return;
       dispatch({ type: 'spread' });
       sound.sfx('spread');
       cards.forEach((c, i) => c.style.setProperty('--delay', `${(reduced ? 0 : i * 6) / 1000}s`));
       render();
       later(() => cards.forEach(c => c.style.setProperty('--delay', '0s')), 600 + 78 * 6);
-    }, T.shuffle);
+    }), T.shuffle);
   }
 
   function onCardClick(c) {
@@ -237,6 +266,7 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = A
       if (state.phase === 'reveal') {
         cards.forEach(x => { if (x.classList.contains('picked')) x.tabIndex = 0; });
         state.picked.forEach((idx, s) => cards[idx].setAttribute('aria-label', `${positions[s]} 자리 카드 뒤집기`));
+        readingP = drawId ? api.picks(drawId, state.picked).catch(() => null) : Promise.resolve(null);
       }
       return;
     }
@@ -258,6 +288,14 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = A
       if (state.phase === 'done') {
         cta.textContent = '다시 뽑기';
         later(() => sound.fadeOut(), T.flip);
+        const my = gen;
+        later(() => readingP.then(reading => {
+          if (my !== gen) return;
+          panel.innerHTML = resultHtml({ reading, genre, plan, owner: typeof owner === 'function' ? owner() : owner, drawId });
+          panel.hidden = false;
+          render();
+          panel.scrollTop = 0;
+        }), T.flip + 200);
       }
       render();
     }
@@ -265,6 +303,8 @@ export function mountRitual(root, { need = 3, deck = 'night-gold', positions = A
 
   const onClick = e => {
     if (e.target.closest('.cta')) return state.phase === 'done' ? reset() : startRitual();
+    if (e.target.closest('.again')) return reset();
+    if (e.target.closest('.result, .ask')) return;
     const c = e.target.closest('.card');
     if (c) onCardClick(c);
   };

@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { BRAND } from './brand.js';
 import { json, redirect } from './http.js';
-import { sign, verify, setCookie, currentUser } from './session.js';
+import { sign, verify, setCookie, currentUser, isOwner } from './session.js';
 
 const SESSION_DAYS = 30;
 const FAIL = '/?login=fail';
@@ -61,7 +61,7 @@ export async function handleAuth(req, url, c, env) {
 
   if (m === 'GET' && p === '/api/auth/me') {
     const u = await currentUser(c, db, req);
-    return json({ user: u ? { id: u.id, name: u.name, provider: u.provider } : null, payEnabled: c.payOn });
+    return json({ user: u ? { id: u.id, name: u.name, provider: u.provider } : null, payEnabled: c.payOn, owner: isOwner(c, req, u) });
   }
   if (m === 'POST' && p === '/api/auth/logout') {
     return json({ ok: true }, 200, { 'set-cookie': setCookie(BRAND.cookies.session, '', 0, secure) });
