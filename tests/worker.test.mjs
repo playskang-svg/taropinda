@@ -38,8 +38,8 @@ test('localhost도 정식 호스트로 받는다', async () => {
   assert.equal(r.status, 200);
 });
 
-test('schema.sql 다섯 표', () => {
+test('schema.sql 여섯 표', () => {
   const env = makeEnv();
   const names = env.DB.raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r => r.name);
-  assert.deepEqual(names, ['login_log', 'notify_log', 'orders', 'traffic_daily', 'users']);
+  assert.deepEqual(names, ['draws', 'login_log', 'notify_log', 'orders', 'traffic_daily', 'users']);
 });
