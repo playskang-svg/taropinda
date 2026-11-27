@@ -1,12 +1,14 @@
-// 프로토타입 진입점: 상단 조작(덱·장 수·소리)과 의식 화면을 연결한다.
-import { mountRitual, SPREADS } from './ritual-view.js';
+// 진입점: 상단 조작(장르·소리)과 의식 화면을 연결한다.
+import { mountRitual } from './ritual-view.js';
+import { GENRES, genreById, ROLES } from './genres.js';
 import { createSound } from './sound.js';
 
 const sound = createSound();
 window.__taroSound = sound;
 const root = document.getElementById('ritual');
 const DECK = 'night-gold'; // 2026-11-26 사용자 선택(시안 1 밤하늘 금박), 78장 전부 그림 있음
-const needSel = document.getElementById('needSel');
+const genreSel = document.getElementById('genreSel');
+genreSel.innerHTML = GENRES.map(g => `<option value="${g.id}"${g.id === 'love' ? ' selected' : ''}>${g.label}</option>`).join('');
 const soundBtn = document.getElementById('soundBtn');
 
 const paintSound = () => {
@@ -26,10 +28,11 @@ let view;
 const mount = () => {
   view?.destroy();
   sound.fadeOut(600);
-  const need = Number(needSel.value);
-  view = mountRitual(root, { need, deck: DECK, positions: SPREADS[need], sound });
+  const genre = genreById(genreSel.value);
+  const positions = genre.spread.map(r => ROLES[r].label);
+  view = mountRitual(root, { need: positions.length, deck: DECK, positions, sound });
 };
-needSel.addEventListener('change', mount);
+genreSel.addEventListener('change', mount);
 mount();
 
 // 반짝이는 빛 입자

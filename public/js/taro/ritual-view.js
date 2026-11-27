@@ -7,13 +7,6 @@ import { cardSize, fanLayout, slotLayout, timings } from './fan.js';
 import { createSound } from './sound.js';
 import { settled, clickAfterDrag } from './guards.js';
 
-export const SPREADS = {
-  1: ['오늘의 카드'],
-  3: ['과거', '현재', '미래'],
-  5: ['그 사람 마음', '내 마음', '걸림돌', '다가올 일', '조언'],
-  10: ['현재', '장애물', '목표', '근본', '과거', '가까운 미래', '나', '주변', '희망과 두려움', '결과'],
-};
-
 const BAR_H = 52;
 const MSG = {
   idle: () => '마음속으로 질문을 한 번 더 떠올려 주세요.',
@@ -26,7 +19,7 @@ const MSG = {
 const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
 const deckUrl = (deck, id) => `proto/decks/${deck}/${id}.webp`;
 
-export function mountRitual(root, { need = 3, deck = 'night-gold', positions = SPREADS[need] || [], sound = createSound() } = {}) {
+export function mountRitual(root, { need = 3, deck = 'night-gold', positions = Array(need).fill(''), sound = createSound() } = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const T = timings(reduced);
   const portrait = () => root.clientWidth < root.clientHeight;
