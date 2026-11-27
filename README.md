@@ -2,10 +2,11 @@
 
 사주핀다(saju.pinda.kr)와 뼈대가 같은 타로 사이트입니다. 기획서는 `docs/2026-11-25-taro-pinda-design.md`에 있습니다.
 
-## 지금 단계: 2단계 서버 뼈대 (로컬 전용, 배포 안 함)
+## 지금 단계: 4단계 풀이 엔진 (로컬 전용, 배포 안 함)
 
 - 1단계: 카드를 섞고 펼친 뒤 N장을 골라 뒤집는 의식 화면
 - 2단계: 사주핀다에서 옮긴 카카오·구글 로그인, 주문과 PayApp 결제 통보 검증, 유입 측정, 결제 알림 메일, 관리자(`/admin`). 풀이 문장·선생님·결제 화면은 아직 없습니다(4·5단계).
+- 4단계: 장르 9개(오늘의 타로·예/아니오·연애·재회·궁합·재물·직업·시험·종합)와 질문 칸. 섞기·고르기는 서버가 정해 D1 `draws`에 남기고, 다 뒤집으면 무료 풀이(장마다 키워드·한 줄, 전체 한 문장)가 나온다. 유료 상세 풀이는 7개 장(표지·카드별·흐름·언제 무엇을·조심할 점·선생님 총평·맺음)으로 조립하고 총평만 Claude가 쓴다. 결제 화면·책 넘김은 5단계.
 - 운영에 켤 때 할 일: `docs/stage2-setup.md`
 
 휴대폰 확인용 아티팩트: https://claude.ai/artifact/DxYnaBXA2wmXdCTT5UXuBt (비공개, `public/artifact.html` + `files`로 올림)
@@ -24,6 +25,10 @@ cp .dev.vars.example .dev.vars   # 로컬 비밀값(SESSION_SECRET·ADMIN_PASSWO
 npm run db:local  # 로컬 D1(taroai)에 schema.sql
 npm run dev       # http://localhost:8798, 관리자 /admin
 ```
+
+풀이 확인: 의식을 끝까지 하면 결과 판이 나옵니다. `/admin`에 로그인한 브라우저에서는 결과 판 아래 "상세 풀이 미리보기(운영자)" 링크로 `/reading/<뽑기 id>/preview`가 열립니다(AI 총평은 `.dev.vars`의 `ANTHROPIC_API_KEY`로 처음 한 번 만들고 저장).
+
+카드 문장 고치기: `content/cards/<id>.json`을 고친 뒤 `npm run cards:check`(0건이어야 함) → `npm run cards:build`(→ `src/reading/cards.gen.js`). 쓰는 규칙은 `docs/card-writing-brief.md`.
 
 테스트 주문: `POST /api/order?test=<REPORT_TEST_KEY>` → `POST /api/order/<id>/mockpay?k=<key>` → 관리자 최근 주문에 "(테스트)"로 보입니다.
 
@@ -52,8 +57,14 @@ npm run dev       # http://localhost:8798, 관리자 /admin
 | `src/traffic.js` · `public/js/hit.js` | 유입 측정(운영자·개발 계정 제외) |
 | `src/notify.js` | 결제·환불 알림 메일 |
 | `src/admin.js` · `public/admin.html` | 관리자 로그인과 주문·유입·로그인 현황 |
-| `schema.sql` | D1 표 다섯 개 |
+| `public/js/taro/genres.js` · `josa.js` | 장르·배열 자리·선생님·상품, 조사 붙이기 |
+| `public/js/taro/api.js` · `result-view.js` | 뽑기 API 호출(실패하면 로컬 섞기), 무료 풀이 결과 판 |
+| `content/cards/*.json` → `src/reading/cards.gen.js` | 카드 78장 × 정/역 × 장르 8 풀이 문장 |
+| `src/reading/frames.js` · `rules.js` | 자리 문장·배열 패턴·수트 속도·고지, 배열 규칙 |
+| `src/reading/build.js` · `summary.js` · `check-text.js` | 무료·유료 풀이 조립, AI 총평(실패 시 규칙 총평), 말투·금지어 검사 |
+| `src/draw.js` | `/api/draw`, `/api/draw/<id>/picks`, `/reading/<id>/preview` |
+| `schema.sql` | D1 표 여섯 개 |
 
 ## 다음 단계
 
-의식 화면은 어두운 밤하늘로 유지합니다(2026-11-26 사용자 결정). 다음은 기획서 13장 4번(해석 문장·배열 규칙·AI 총평)입니다.
+의식 화면은 어두운 밤하늘로 유지합니다(2026-11-26 사용자 결정). 4단계(풀이 엔진)까지 했습니다. 다음은 5단계(선생님 페이지·결제 화면·책 넘김 상세 풀이)입니다.
