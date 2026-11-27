@@ -12,7 +12,7 @@ export function checkText(str) {
   for (const sen of sentences(s)) {
     const core = sen.replace(/[.?!…~"'”’)\]\s]+$/u, '');
     const last = core.slice(-1);
-    const ok = last === '요' || (last === '다' && core.slice(-2, -1) === '니');
+    const ok = last === '요' || last === '죠' || (last === '다' && core.slice(-2, -1) === '니');
     if (!ok) out.push(`말투: ${sen.slice(-12)}`);
   }
   return out;

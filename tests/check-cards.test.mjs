@@ -62,6 +62,7 @@ test('반말·평서 말투', () => {
   has(checkText('새 출발을 뜻한다.'), /말투/);
   has(checkText('새 출발이야.'), /말투/);
   assert.deepEqual(checkText('좋아요. 그렇습니다! 해 볼까요? 해 보세요.'), []);
+  assert.deepEqual(checkText('가는 중이라는 거죠. 그렇지요.'), []);   // ~죠·~지요도 해요체
 });
 
 test('마크다운', () => {
