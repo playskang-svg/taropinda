@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { patternsOf } from '../src/reading/rules.js';
-import { ROLE_FRAME, PATTERN_TEXT, TIMING, DISCLAIMER } from '../src/reading/frames.js';
+import { ROLE_FRAME, PATTERN_TEXT, TIMING, DISCLAIMER, CLOSING } from '../src/reading/frames.js';
+import { GENRES } from '../public/js/taro/genres.js';
 import { ROLES } from '../public/js/taro/genres.js';
 import { checkText } from '../tools/check-cards.mjs';
 
@@ -47,4 +48,11 @@ test('패턴·속도·고지 문장은 말투 검사 통과', () => {
   assert.match(DISCLAIMER, /타로의 상징으로 지금 마음과 흐름을 비춰 보는 해석입니다\. 좋은 흐름은 더 살리고, 막힌 곳은 미리 알아 피해 갈 수 있도록 돕습니다\./);
   assert.match(DISCLAIMER, /의료/);
   for (const t of Object.values(TIMING)) assert.match(t, /흔히/);
+});
+
+test('선생님마다 맺음 한 줄이 있고 말투 검사 통과', () => {
+  for (const g of GENRES) {
+    assert.ok(CLOSING[g.teacher], g.teacher);
+    assert.deepEqual(checkText(CLOSING[g.teacher]), [], g.teacher);
+  }
 });
