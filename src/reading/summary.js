@@ -8,7 +8,7 @@ import { ruleSummary } from './build.js';
 export const DEFAULT_TARO_MODEL = 'claude-sonnet-5-5'; // 사주 DEFAULT_REPORT_MODEL 과 같음
 const API = 'https://api.anthropic.com/v1/messages';
 
-const PERSONA = {
+export const PERSONA = {
   별이: '밝고 짧게 말하는 20대 타로 선생님',
   루나: '다정하지만 직설적으로 말하는 20대 후반 여성 타로 선생님',
   하린: '차분하게 마음을 읽어 주는 30대 여성 타로 선생님',

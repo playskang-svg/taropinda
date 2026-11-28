@@ -57,17 +57,20 @@ export function bookHtml({ order, draw, paid, teacher, photo }) {
   const cards = draw.picks.map((p, i) => ({ ...cardById(p.id), reversed: p.reversed, role: ROLES[g.spread[i]].label }));
   const strip = `<ul class="b-cards">${cards.map(c => `<li><img class="${c.reversed ? 'rev' : ''}" src="/proto/decks/${esc(draw.deck)}/${esc(c.id)}.webp" alt="${esc(c.ko)}" width="120" height="180" loading="lazy">
 <span><small>${esc(c.role)}</small>${esc(c.ko)}${c.reversed ? ' (역)' : ''}</span></li>`).join('')}</ul>`;
-  const sections = paid.chapters.map((ch, i) => {
+  // 선생님께 받은 답변은 책 끝 장으로 붙는다
+  const asks = order.data.asks || [], done = asks.filter(x => x.a);
+  const chapters = done.length ? [...paid.chapters, { id: 'answers', title: `${teacher.name} 선생님 답변`, paragraphs: [], asks: done }] : paid.chapters;
+  const sections = chapters.map((ch, i) => {
     const head = ch.id === 'cover' ? `<div class="b-teacher">${photo ? `<img src="/img/teachers/${teacher.id}.webp" alt="${esc(teacher.name)} 선생님(AI로 만든 이미지)" width="96" height="128">` : ''}
 <p><b>${esc(teacher.name)}</b> AI 타로 선생님<br><small>${esc(teacher.title)}</small></p></div>
 ${paid.question ? `<blockquote class="b-q">${esc(paid.question)}</blockquote>` : ''}` : '';
-    return `<section data-page id="p${i + 1}" data-title="${esc(ch.title)}"><h2>${esc(ch.title)}</h2>${head}
+    const qa = (ch.asks || []).map(x => `<blockquote class="b-q">${esc(x.q)}</blockquote>${x.a.map(p => `<p>${esc(p)}</p>`).join('')}`).join('');
+    return `<section data-page${ch.id === 'answers' ? ' data-answers' : ''} id="p${i + 1}" data-title="${esc(ch.title)}"><h2>${esc(ch.title)}</h2>${head}
 ${ch.id === 'cover' || ch.id === 'cards' ? strip : ''}<div data-tts hidden></div>
-${ch.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</section>`;
+${ch.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}${qa}</section>`;
   }).join('\n');
-  const toc = `<nav data-toc aria-label="목차"><ol>${paid.chapters.map((ch, i) => `<li><a href="#p${i + 1}">${esc(ch.title)}</a></li>`).join('')}</ol></nav>`;
-  const asks = order.data.asks || [];
-  const data = { orderId: order.id, key: '', teacherId: teacher.id, ask: { left: Math.max(0, ASK_QUOTA - asks.length), items: asks } };
+  const toc = `<nav data-toc aria-label="목차"><ol>${chapters.map((ch, i) => `<li><a href="#p${i + 1}">${esc(ch.title)}</a></li>`).join('')}</ol></nav>`;
+  const data = { orderId: order.id, key: '', teacherId: teacher.id, ask: { left: Math.max(0, ASK_QUOTA - asks.length), items: done.map(x => ({ q: x.q, a: x.a })) } };
   return { toc, sections, data };
 }
 
@@ -101,6 +104,6 @@ export async function handleReading(req, url, c, env, { lib = CARD_LIB, fetchFn,
 ${toc}<article data-book>${sections}</article>
 <p class="fine">AI 타로 선생님이 쓴 풀이예요. 결정을 돕는 참고 자료이고, 의료·법률·투자 판단을 대신하지 않아요.</p></main>
 <script type="application/json" id="reading-data">${jsonScript(data)}</script>
-<script type="module" src="/js/taro/book.js"></script><script type="module" src="/js/taro/tts-client.js"></script>`;
+<script type="module" src="/js/taro/book.js"></script><script type="module" src="/js/taro/tts-client.js"></script><script type="module" src="/js/taro/ask-client.js"></script>`;
   return html(page({ title: `${paid.title} | ${BRAND.name}`, noindex: true, css: ['/css/book.css'], body }), 200, NO_STORE);
 }

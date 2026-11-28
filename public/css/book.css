@@ -41,3 +41,22 @@
 .b-tts label { font-size: .85rem; color: var(--fg-2); }
 .b-tts select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
 .tts-now { background: var(--accent-soft); border-radius: 6px; }
+
+/* 선생님께 질문: 떠 있는 버튼과 질문 판 */
+.ask-fab { position: fixed; z-index: 25; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100% - 32px); min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent); color: #fff;
+  font: inherit; font-weight: 700; font-size: .92rem; box-shadow: 0 8px 24px rgba(91, 71, 176, .3); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ask-panel { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; background: rgba(29, 33, 48, .45); }
+.ask-panel[hidden] { display: none; }
+.ask-box { position: relative; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: var(--bg); border-radius: 18px 18px 0 0;
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.ask-box h2 { margin: 0 0 4px; font-size: 1.1rem; }
+.ask-help { margin: 0 0 12px; color: var(--fg-2); font-size: .9rem; }
+.ask-x { position: absolute; top: 10px; right: 12px; width: 40px; height: 40px; border: 0; background: none; font-size: 1.6rem; color: var(--fg-3); cursor: pointer; }
+.ask-chips { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-chips button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-soft); color: var(--fg); font: inherit; font-size: .85rem; cursor: pointer; text-align: left; }
+.ask-box textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
+.ask-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.ask-n { color: var(--fg-3); font-size: .85rem; }
+.ask-msg { margin: 8px 0 0; color: #b4232a; font-size: .9rem; }
+.ask-msg:empty { display: none; }
