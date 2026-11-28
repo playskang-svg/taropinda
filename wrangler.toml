@@ -5,8 +5,7 @@ main = "src/worker.js"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
-# 도메인은 배포 때 켠다
-# routes = [{ pattern = "taro.pinda.kr", custom_domain = true }]
+routes = [{ pattern = "taro.pinda.kr", custom_domain = true }]
 
 # Worker가 정적 파일보다 먼저 받아 /api·/admin·주소 이동을 처리
 [assets]
@@ -20,17 +19,19 @@ not_found_handling = "none"
 [placement]
 region = "gcp:asia-northeast3"
 
-# database_id는 원격 D1을 만든 뒤 바꾼다. 지금은 로컬(--local) 전용 자리표시.
+# 원격 D1 (2026-11-28 만듦, APAC). 로컬은 npm run dev 가 --local 로 따로 쓴다.
 [[d1_databases]]
 binding = "DB"
 database_name = "taroai"
-database_id = "local-only"
+database_id = "df72c416-80d5-48ad-9350-86d75b7b68e9"
 
 [[send_email]]
 name = "NOTIFY_MAIL"
 
 [vars]
 PAYMENT_ENABLED = "0"
+NOTIFY_FROM = "noreply@pinda.kr"
+NOTIFY_TO = "cosmos0302@kakao.com"
 
 [observability]
 enabled = true
