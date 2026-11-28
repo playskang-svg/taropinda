@@ -1,0 +1,35 @@
+/* 결제한 풀이 책 화면. 책 모드(.book-on)는 book.js 가 켠다 */
+.book-wrap h1 { margin: .1em 0 .6em; font-size: 1.5rem; }
+[data-toc] ol { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+[data-toc] a { display: block; padding: 6px 12px; border-radius: 999px; background: var(--bg-soft); color: var(--fg-2); text-decoration: none; font-size: .88rem; }
+[data-toc] a[aria-current] { background: var(--accent); color: #fff; }
+[data-book] section { padding: 4px 0 8px; scroll-margin-top: 64px; }
+[data-book] h2 { margin-top: .6em; color: var(--accent); }
+[data-book] p { margin: .6em 0; }
+.book-on:not(.book-all) [data-book] [data-page] { display: none; }
+.book-on:not(.book-all) [data-book] [data-page].is-on { display: block; animation: page-in .25s ease-out; }
+@keyframes page-in { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.book-all [data-book] [data-page] + [data-page] { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 16px; }
+
+.b-bar { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 15; display: flex; align-items: center; gap: 8px;
+  margin: 20px 0; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 6px 20px rgba(29, 33, 48, .08); }
+.b-bar button { min-width: 44px; min-height: 44px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.b-bar button:disabled { opacity: .35; cursor: default; }
+.b-bar [data-pos] { flex: 1; min-width: 0; text-align: center; font-size: .88rem; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-bar .b-all { padding: 0 12px; font-size: .85rem; white-space: nowrap; }
+.book-all .b-bar [data-prev], .book-all .b-bar [data-next] { visibility: hidden; }
+
+.b-teacher { display: flex; gap: 12px; align-items: center; margin: 8px 0 12px; }
+.b-teacher img { width: 64px; height: 85px; object-fit: cover; border-radius: 8px; flex: none; }
+.b-teacher p { margin: 0; min-width: 0; }
+.b-teacher small { color: var(--fg-2); }
+.b-q { margin: 12px 0; padding: 10px 14px; background: var(--bg-soft); border-left: 4px solid var(--accent); border-radius: 8px; }
+.b-cards { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.b-cards li { min-width: 0; text-align: center; font-size: .85rem; }
+.b-cards img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; background: #0b1026; }
+.b-cards img.rev { transform: rotate(180deg); }
+.b-cards small { display: block; color: var(--fg-3); }
+.center { text-align: center; }
+.spinner { width: 36px; height: 36px; margin: 24px auto; border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .book-on [data-page].is-on, .spinner { animation: none; } }
