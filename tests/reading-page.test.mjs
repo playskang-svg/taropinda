@@ -77,7 +77,7 @@ test('결제됐으면 책: 장 7개, 목차, 듣기 자리, 카드 그림, 질�
   assert.ok(h.includes('루나'));
   assert.ok(h.includes('첫 문단이에요'));
   const data = JSON.parse(h.match(/<script type="application\/json" id="reading-data">([\s\S]*?)<\/script>/)[1]);
-  assert.deepEqual(data, { orderId: o.id, key: o.key, teacherId: 'luna', ask: { left: 1, items: [] } });
+  assert.deepEqual(data, { orderId: o.id, key: o.key, teacherId: 'luna', tts: false, ask: { left: 1, items: [] } });
 });
 
 test('AI 총평 실패면 규칙 총평으로 열고, 다음에 열 때 다시 부른다', async () => {
@@ -108,4 +108,12 @@ test('환불된 주문은 안내만', async () => {
   const h = await (await call(o.url)).text();
   assert.ok(h.includes('환불'));
   assert.ok(!h.includes('data-book'));
+});
+
+test('낭독 키가 있으면 tts: true(듣기 막대는 선생님 목소리만, 기기 음성은 쓰지 않음)', async () => {
+  const { env, call, order } = setup();
+  env.MONOROUTER_KEY = 'mk';
+  const o = await order();
+  const h = await (await call(o.url)).text();
+  assert.equal(JSON.parse(h.match(/id="reading-data">([^<]*)</)[1]).tts, true);
 });

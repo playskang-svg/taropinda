@@ -110,6 +110,7 @@ export async function handleReading(req, url, c, env, { lib = CARD_LIB, fetchFn,
   const teacher = teacherOfGenre(draw.genre);
   const { toc, sections, data } = bookHtml({ order, draw, paid, teacher, photo: await hasPhoto(env, url.origin, teacher.id) });
   data.key = k;
+  data.tts = !!c.ttsKey;   // 선생님 목소리를 쓸 수 있을 때만 듣기 막대를 보인다(기기 음성은 쓰지 않음)
   const body = `<main class="wrap book-wrap"><p class="eyebrow">${esc(teacher.name)} 선생님 상세 풀이</p><h1>${esc(paid.title)}</h1>
 ${toc}<article data-book>${sections}</article>
 <p class="fine">AI 타로 선생님이 쓴 풀이예요. 결정을 돕는 참고 자료이고, 의료·법률·투자 판단을 대신하지 않아요.</p></main>

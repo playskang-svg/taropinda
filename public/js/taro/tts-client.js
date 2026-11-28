@@ -1,9 +1,9 @@
 // 풀이 장마다 듣기: '이 장 듣기'를 누르면 그 장을 선생님 목소리(서버 낭독)로 문단마다 받아 이어 튼다. 다음 문단은 미리 받는다.
-// 서버를 못 쓰면(키 없음 503·오류) 기기 음성(Web Speech, ko-KR)으로 읽는다. 속도 0.8~2배는 기억한다. 사주 pinda-tts.js 를 줄여 옮겼다.
-const D = document, S = window.speechSynthesis;
+// 기기 음성(Web Speech)은 쓰지 않는다(2026-11-28 사용자: "너무 기계적, 모노gpt 써"). 서버 목소리를 못 쓰면 막대를 숨긴다.
+// 속도 0.8~2배는 기억한다. 사주 pinda-tts.js 를 줄여 옮겼다.
+const D = document;
 const data = JSON.parse(D.getElementById('reading-data')?.textContent || 'null');
-const webOk = !!(S && window.SpeechSynthesisUtterance);
-let srv = !!data;
+let srv = !!data?.tts;
 const bars = [...D.querySelectorAll('[data-tts]')];
 const RATES = ['0.8', '1', '1.25', '1.5', '2'], RK = 'taro_tts_rate';
 let rate = 1;
@@ -29,7 +29,7 @@ function queueOf(sec) {
   for (const el of sec.querySelectorAll('p, blockquote')) {
     if (el.closest('[data-tts], .b-teacher, .b-cards')) continue;
     const t = el.textContent.replace(/\s+/g, ' ').trim();
-    if (t.length >= 2) for (const p of parts(t, srv ? 280 : 110)) out.push({ el, t: p });
+    if (t.length >= 2) for (const p of parts(t, 280)) out.push({ el, t: p });
   }
   return out.filter(x => x.t);
 }
@@ -57,32 +57,22 @@ function fetchPart(i) {
 }
 function stop() {
   tok++;
-  S?.cancel();
   mark(null);
   if (au) { au.onended = au.onerror = null; au.pause(); }
   if (cur) setBtn(cur, false);
   cur = null;
 }
-function webSay(ps, k, my, next) {
-  if (my !== tok) return;
-  if (k >= ps.length) return next();
-  const u = new SpeechSynthesisUtterance(ps[k]);
-  u.lang = 'ko-KR';
-  u.rate = rate;
-  const v = (S.getVoices() || []).find(x => /^ko/i.test(x.lang));
-  if (v) u.voice = v;
-  u.onend = () => webSay(ps, k + 1, my, next);
-  u.onerror = ev => { if (my === tok && !['interrupted', 'canceled'].includes(ev.error)) stop(); };
-  window.__ttsKeep = u;   // 일부 브라우저는 변수에 없는 낭독을 중간에 버린다
-  S.speak(u);
+// 서버 목소리가 꺼졌으면(503) 막대를 모두 숨기고 멈춘다
+function off() {
+  stop();
+  for (const b of bars) b.hidden = true;
 }
-const webOr = (t, my, next) => (webOk ? webSay(parts(t, 110), 0, my, next) : next());
 function step(my) {
   if (my !== tok) return;
   if (ix >= q.length) return stop();
   const it = q[ix], bar = cur, next = () => { if (my === tok) { ix++; step(my); } };
   mark(it.el);
-  if (!srv) return webOr(it.t, my, next);
+  if (!srv) return off();
   const p = fetchPart(ix);
   fetchPart(ix + 1);
   const waitT = setTimeout(() => { if (my === tok) setBtn(bar, true, true); }, 300);
@@ -90,13 +80,13 @@ function step(my) {
     clearTimeout(waitT);
     if (my !== tok) return;
     setBtn(bar, true);
-    const a = audio(), fail = () => { if (my === tok) { a.onended = a.onerror = null; webOr(it.t, my, next); } };
+    const a = audio(), fail = () => { if (my === tok) { a.onended = a.onerror = null; next(); } };
     a.onended = next;
     a.onerror = fail;
     a.src = url;
     a.defaultPlaybackRate = a.playbackRate = rate;
     a.play().catch(e => { if (e?.name !== 'AbortError') fail(); });
-  }, e => { clearTimeout(waitT); if (my !== tok) return; setBtn(bar, true); if (e?.status === 403) next(); else webOr(it.t, my, next); });
+  }, e => { clearTimeout(waitT); if (my !== tok) return; setBtn(bar, true); if (e?.status === 403) next(); else if (!srv) off(); else stop(); });
 }
 function play(bar) {
   stop();
@@ -105,12 +95,12 @@ function play(bar) {
   cur = bar; ix = 0;
   setBtn(bar, true);
   // 누른 순간에 소리를 열어 둔다(휴대폰은 나중의 재생을 막는다)
-  if (srv) { const a = audio(); a.src = SILENT; a.play().catch(() => {}); }
+  const a = audio(); a.src = SILENT; a.play().catch(() => {});
   const my = ++tok;
   setTimeout(() => step(my), 60);
 }
 
-if (data && (srv || webOk)) {
+if (srv) {
   for (const bar of bars) {
     bar.className = 'b-tts';
     bar.innerHTML = `<button type="button" data-tts-play aria-pressed="false">🔊 이 장 듣기</button>
@@ -130,7 +120,6 @@ if (data && (srv || webOk)) {
     try { localStorage.setItem(RK, String(rate)); } catch {}
     for (const b of bars) b.querySelector('[data-tts-rate]').value = String(rate);
     if (au && !au.paused) { au.defaultPlaybackRate = au.playbackRate = rate; return; }
-    if (cur) { const my = ++tok; S?.cancel(); setTimeout(() => step(my), 60); }
   });
   window.addEventListener('pagehide', stop);
 }

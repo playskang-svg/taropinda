@@ -15,7 +15,7 @@
    - `PAYAPP_USER_ID`, `PAYAPP_LINK_KEY`, `PAYAPP_LINK_VAL`, `PAYAPP_API_KEY`
    - `DEV_USER_IDS` (집계에서 뺄 개발 계정 id, 쉼표로 구분)
    - `ANTHROPIC_API_KEY` (유료 풀이의 선생님 총평. 없거나 실패하면 규칙 총평으로 대신한다. 모델은 `TARO_MODEL` 변수로 바꿀 수 있고 기본은 `claude-sonnet-5-5`. 선생님께 질문 답변에도 쓴다)
-   - `MONOROUTER_KEY` (MonoGPT MonoRouter, 풀이 장마다 듣기의 선생님 목소리. 없으면 듣기 API가 503을 주고 화면은 기기 음성으로 읽는다)
+   - `MONOROUTER_KEY` (MonoGPT MonoRouter, 풀이 장마다 듣기의 선생님 목소리. 없으면 듣기 버튼이 보이지 않는다. 기기 음성은 너무 기계적이라 쓰지 않는다)
 4. `wrangler.toml` `[vars]`에 `NOTIFY_FROM`(예: noreply@pinda.kr), `NOTIFY_TO`(알림 받을 주소)를 넣는다. ★ 받는 주소는 Cloudflare Email Routing에서 확인 메일을 눌러 둔다.
 5. `wrangler.toml`의 `routes` 주석을 풀어 taro.pinda.kr을 연결한다.
 6. 결제를 열 때 `PAYMENT_ENABLED = "1"`로 바꾼다(그 전에는 테스트 키로만 주문된다).
