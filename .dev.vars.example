@@ -16,3 +16,5 @@ NOTIFY_FROM=
 NOTIFY_TO=
 # 유료 풀이 AI 총평(없으면 규칙 총평)
 ANTHROPIC_API_KEY=
+# 풀이 듣기 선생님 목소리(MonoGPT MonoRouter TTS). 없으면 기기 음성
+MONOROUTER_KEY=

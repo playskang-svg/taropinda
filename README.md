@@ -2,11 +2,12 @@
 
 사주핀다(saju.pinda.kr)와 뼈대가 같은 타로 사이트입니다. 기획서는 `docs/2026-11-25-taro-pinda-design.md`에 있습니다.
 
-## 지금 단계: 4단계 풀이 엔진 (로컬 전용, 배포 안 함)
+## 지금 단계: 5단계 선생님·결제·책 풀이 (로컬 전용, 배포 안 함)
 
 - 1단계: 카드를 섞고 펼친 뒤 N장을 골라 뒤집는 의식 화면
 - 2단계: 사주핀다에서 옮긴 카카오·구글 로그인, 주문과 PayApp 결제 통보 검증, 유입 측정, 결제 알림 메일, 관리자(`/admin`). 풀이 문장·선생님·결제 화면은 아직 없습니다(4·5단계).
 - 4단계: 장르 9개(오늘의 타로·예/아니오·연애·재회·궁합·재물·직업·시험·종합)와 질문 칸. 섞기·고르기는 서버가 정해 D1 `draws`에 남기고, 다 뒤집으면 무료 풀이(장마다 키워드·한 줄, 전체 한 문장)가 나온다. 유료 상세 풀이는 7개 장(표지·카드별·흐름·언제 무엇을·조심할 점·선생님 총평·맺음)으로 조립하고 총평만 Claude가 쓴다. 결제 화면·책 넘김은 5단계.
+- 5단계: 선생님 8명(`public/js/taro/teachers.js`, 별이가 오늘의 타로·예/아니오 겸임)과 소개 페이지 `/t`, `/t/<id>`(사진·경력·추천 질문·가격·FAQ, 인사 음성은 파일이 생기면 버튼). 무료 결과의 "○○ 선생님 상세 풀이 열기" 버튼으로 그 뽑기에 묶인 주문을 만들고(같은 뽑기를 이미 결제했으면 그 풀이로 바로 감) PayApp 결제창을 연다. 결제한 풀이는 `/reading/<주문 id>?k=<열쇠>`에서 책 화면(넘기기·밀어 넘기기·방향키·목차·전체 보기)으로 열리고, 장마다 듣기(선생님 목소리, 키가 없으면 기기 음성)와 선생님께 질문 1개가 된다. `/my`는 로그인하면 결제한 풀이 목록, 아니면 이 기기에서 연 풀이.
 - 운영에 켤 때 할 일: `docs/stage2-setup.md`
 
 휴대폰 확인용 아티팩트: https://claude.ai/artifact/DxYnaBXA2wmXdCTT5UXuBt (비공개, `public/artifact.html` + `files`로 올림)
@@ -30,7 +31,9 @@ npm run dev       # http://localhost:8798, 관리자 /admin
 
 카드 문장 고치기: `content/cards/<id>.json`을 고친 뒤 `npm run cards:check`(0건이어야 함) → `npm run cards:build`(→ `src/reading/cards.gen.js`). 쓰는 규칙은 `docs/card-writing-brief.md`.
 
-테스트 주문: `POST /api/order?test=<REPORT_TEST_KEY>` → `POST /api/order/<id>/mockpay?k=<key>` → 관리자 최근 주문에 "(테스트)"로 보입니다.
+테스트 결제: 주소에 `?test=<REPORT_TEST_KEY>`를 붙여 연 의식 화면(예: `/?genre=love&test=...`)이나 `/admin`에 로그인한 브라우저에서 유료 장르를 끝까지 뽑고 "상세 풀이 열기"를 누르면 결제창 없이 가짜 결제(`mockpay`) 뒤 책 화면으로 갑니다. API로는 `POST /api/order?test=<키>` `{drawId}` → `POST /api/order/<id>/mockpay?k=<key>`. 관리자 최근 주문에 "(테스트)"로 보입니다.
+
+선생님 인사 음성: `MONOROUTER_KEY`를 넣고 `node tools/make-hello.mjs` → `public/audio/teachers/<id>-hello.mp3`를 들어 본 뒤 `teachers.js`의 `hello`를 `true`로 바꿉니다.
 
 ## 덱 그림 만들기
 
@@ -62,9 +65,16 @@ npm run dev       # http://localhost:8798, 관리자 /admin
 | `content/cards/*.json` → `src/reading/cards.gen.js` | 카드 78장 × 정/역 × 장르 8 풀이 문장 |
 | `src/reading/frames.js` · `rules.js` | 자리 문장·배열 패턴·수트 속도·고지, 배열 규칙 |
 | `src/reading/build.js` · `summary.js` · `check-text.js` | 무료·유료 풀이 조립, AI 총평(실패 시 규칙 총평), 말투·금지어 검사 |
-| `src/draw.js` | `/api/draw`, `/api/draw/<id>/picks`, `/reading/<id>/preview` |
+| `src/draw.js` | `/api/draw`, `/api/draw/<id>/picks`, `/reading/<id>/preview`, AI 총평 붙인 유료 풀이(`fullReading`) |
+| `public/js/taro/teachers.js` · `src/pages/teacher.js` | 선생님 8명 데이터, `/t`·`/t/<id>` 페이지 |
+| `src/pages/shell.js` · `public/css/site.css` | 밝은 페이지 공용 껍데기와 디자인(흰 바탕·쿨 그레이·강조색 `#5b47b0`) |
+| `src/pages/reading.js` · `public/js/taro/book.js` · `public/css/book.css` | 결제한 풀이 책 화면 `/reading/<주문 id>`, 듣기 API `/api/tts` |
+| `src/tts.js` · `public/js/taro/tts-client.js` · `tools/make-hello.mjs` | 선생님 목소리 낭독(MonoGPT TTS), 기기 음성 대체, 인사 음성 만들기 |
+| `src/ask.js` · `public/js/taro/ask-client.js` | 선생님께 질문 1개 `/api/reading/<주문 id>/ask` |
+| `public/js/taro/pay-client.js` | 결제 열기(PayApp lite·테스트 결제), 이 기기에 주문 기억 |
+| `src/pages/my.js` · `public/js/taro/my-client.js` | 내 풀이 `/my` |
 | `schema.sql` | D1 표 여섯 개 |
 
 ## 다음 단계
 
-의식 화면은 어두운 밤하늘로 유지합니다(2026-11-26 사용자 결정). 4단계(풀이 엔진)까지 했습니다. 다음은 5단계(선생님 페이지·결제 화면·책 넘김 상세 풀이)입니다.
+의식 화면은 어두운 밤하늘로 유지합니다(2026-11-26 사용자 결정). 5단계(선생님·결제·책 풀이)까지 했습니다. 다음은 6단계(홈 개편·SEO·"왜 타로인가"·/about)입니다. 3개 묶음 이용권은 아직 없습니다.
