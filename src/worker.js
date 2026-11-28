@@ -29,6 +29,7 @@ export function config(env, url) {
     google: { id: trim(env.GOOGLE_CLIENT_ID), secret: trim(env.GOOGLE_CLIENT_SECRET) },
     payapp: { userid: trim(env.PAYAPP_USER_ID), linkkey: trim(env.PAYAPP_LINK_KEY), linkval: trim(env.PAYAPP_LINK_VAL), apiKey: trim(env.PAYAPP_API_KEY) },
     notify: { from: trim(env.NOTIFY_FROM), to: trim(env.NOTIFY_TO) },
+    ttsKey: trim(env.MONOROUTER_KEY),
   };
 }
 

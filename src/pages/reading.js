@@ -7,6 +7,10 @@ import { cardById } from '../../public/js/taro/cards.js';
 import { genreById, ROLES } from '../../public/js/taro/genres.js';
 import { teacherOfGenre } from '../../public/js/taro/teachers.js';
 import { esc, jsonScript, page, html } from './shell.js';
+import { json } from '../http.js';
+import { paidReading } from '../reading/build.js';
+import { speak } from '../tts.js';
+import CARD_LIB from '../reading/cards.gen.js';
 import { hasPhoto } from './teacher.js';
 
 const ORDER_PATH = /^\/reading\/(T[A-Za-z0-9]{21})$/;
@@ -34,6 +38,20 @@ function pendingPage(id, k) {
 const canceledPage = () => page({ title: `환불된 풀이 | ${BRAND.name}`, noindex: true,
   body: '<main class="wrap"><h1>환불된 풀이예요</h1><p class="lead">이 주문은 결제가 취소되어 풀이를 열 수 없어요. 궁금한 점은 고객센터로 알려 주세요.</p><p><a class="btn" href="/">카드 다시 뽑기</a></p></main>' });
 
+// 듣기 요청 글이 이 주문의 풀이(규칙 풀이·저장된 AI 총평·질문 답변)에 있는지: 한글·영문·숫자만 남겨 비교(사주 inReport)
+const norm = s => String(s || '').replace(/[^가-힣a-zA-Z0-9]/g, '');
+export function inReading(lib, { order, draw }, text) {
+  const n = norm(text);
+  if (!n) return false;
+  const all = [paidReading(lib, { genre: draw.genre, picks: draw.picks, question: draw.question }), draw.data.ai || [], order.data.asks || []];
+  return norm(JSON.stringify(all)).includes(n);
+}
+export const TTS_MAX = 600;
+
+async function readBody(req) {
+  try { return JSON.parse((await req.text()).slice(0, 8000)); } catch { return null; }
+}
+
 export function bookHtml({ order, draw, paid, teacher, photo }) {
   const g = genreById(draw.genre);
   const cards = draw.picks.map((p, i) => ({ ...cardById(p.id), reversed: p.reversed, role: ROLES[g.spread[i]].label }));
@@ -53,7 +71,18 @@ ${ch.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</section>`;
   return { toc, sections, data };
 }
 
-export async function handleReading(req, url, c, env, { lib, fetchFn } = {}) {
+export async function handleReading(req, url, c, env, { lib = CARD_LIB, fetchFn, speakFn = speak } = {}) {
+  if (req.method === 'POST' && url.pathname === '/api/tts') {
+    const b = await readBody(req);
+    const found = b && typeof b.orderId === 'string' ? await paidOrder(c, env.DB, b.orderId, b.k) : null;
+    if (!found) return json({ error: 'not found' }, 404);
+    const text = typeof b.text === 'string' ? b.text.trim() : '';
+    if (!text || text.length > TTS_MAX) return json({ error: 'bad text' }, 400);
+    if (!inReading(lib, found, text)) return json({ error: 'forbidden' }, 403);
+    if (!c.ttsKey) return json({ error: 'tts off' }, 503);
+    const audio = await speakFn({ key: c.ttsKey, teacherId: teacherOfGenre(found.draw.genre).id, text });
+    return audio || json({ error: 'tts failed' }, 502);
+  }
   const m = req.method === 'GET' && url.pathname.match(ORDER_PATH);
   if (!m) return null;
   const k = url.searchParams.get('k') || '';
@@ -72,6 +101,6 @@ export async function handleReading(req, url, c, env, { lib, fetchFn } = {}) {
 ${toc}<article data-book>${sections}</article>
 <p class="fine">AI 타로 선생님이 쓴 풀이예요. 결정을 돕는 참고 자료이고, 의료·법률·투자 판단을 대신하지 않아요.</p></main>
 <script type="application/json" id="reading-data">${jsonScript(data)}</script>
-<script type="module" src="/js/taro/book.js"></script>`;
+<script type="module" src="/js/taro/book.js"></script><script type="module" src="/js/taro/tts-client.js"></script>`;
   return html(page({ title: `${paid.title} | ${BRAND.name}`, noindex: true, css: ['/css/book.css'], body }), 200, NO_STORE);
 }

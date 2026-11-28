@@ -33,3 +33,11 @@
 .spinner { width: 36px; height: 36px; margin: 24px auto; border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .book-on [data-page].is-on, .spinner { animation: none; } }
+
+/* 장마다 듣기 막대 */
+.b-tts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 4px; }
+.b-tts button { min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--fg); font: inherit; font-size: .9rem; cursor: pointer; }
+.b-tts.on button { border-color: var(--accent); color: var(--accent); }
+.b-tts label { font-size: .85rem; color: var(--fg-2); }
+.b-tts select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.tts-now { background: var(--accent-soft); border-radius: 6px; }
