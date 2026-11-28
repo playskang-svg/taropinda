@@ -1,6 +1,10 @@
 # 2단계 서버를 실제로 켤 때 할 일
 
-지금은 로컬(`npm run dev`)에서만 돈다. 운영에 올리는 일은 ASL님이 "배포해"라고 할 때 아래 순서로 한다. ★는 ASL님이 콘솔에서 직접 해야 하는 일이다.
+## 2026-11-28 첫 배포 상태
+- 한 것: 원격 D1 `taroai`(df72c416-…, APAC) + schema.sql, taro.pinda.kr 도메인, `NOTIFY_FROM`·`NOTIFY_TO`(사주와 같은 주소), 비밀값 7개(`SESSION_SECRET`은 새로 만든 무작위 값, `ADMIN_PASSWORD`·`REPORT_TEST_KEY`·`PAYAPP_USER_ID`·`PAYAPP_LINK_KEY`·`PAYAPP_LINK_VAL`·`ANTHROPIC_API_KEY`는 `.dev.vars` 값), `npx wrangler deploy`.
+- 아직: `KAKAO_REST_API_KEY`·`GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`(없어서 로그인은 `/?login=fail`로 돌아감), `PAYAPP_API_KEY`, `DEV_USER_IDS`, `MONOROUTER_KEY`, 아래 ★ 콘솔 작업. `PAYMENT_ENABLED`는 `"0"` 그대로. GitHub 저장소 없음.
+
+아래는 처음 쓴 순서다. 운영에 올리는 일은 ASL님이 "배포해"라고 할 때 아래 순서로 한다. ★는 ASL님이 콘솔에서 직접 해야 하는 일이다.
 
 ## 1. Cloudflare
 
