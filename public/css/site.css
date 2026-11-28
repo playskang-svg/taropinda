@@ -1,0 +1,67 @@
+/* 밝은 페이지(선생님·책 풀이·/my) 공용. 흰 바탕, 쿨 그레이, 강조색 하나. 의식 화면은 ritual.css(어두움) */
+:root {
+  --bg: #ffffff; --bg-soft: #f4f5f8; --line: #e3e5eb; --fg: #1d2130; --fg-2: #5a6072; --fg-3: #8a90a0;
+  --accent: #5b47b0; --accent-soft: #efecfa; --radius: 12px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.7 'Noto Sans KR', system-ui, sans-serif; overflow-wrap: anywhere; }
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--accent); }
+h1, h2 { line-height: 1.35; text-wrap: balance; }
+h2 { font-size: 1.1rem; margin: 2em 0 .6em; }
+
+.site-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.site-brand { font: 600 1.1rem 'Noto Serif KR', serif; color: var(--fg); text-decoration: none; }
+.site-bar nav { display: flex; gap: 16px; }
+.site-bar nav a { color: var(--fg-2); text-decoration: none; font-size: .95rem; }
+
+.wrap { max-width: 720px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 120px max(16px, env(safe-area-inset-left, 0px)); }
+.lead { color: var(--fg-2); }
+.eyebrow { margin: 0; color: var(--accent); font-size: .85rem; font-weight: 700; letter-spacing: .04em; }
+.fine { margin-top: 2.5em; font-size: .82rem; color: var(--fg-3); }
+
+.btn, .btn-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px;
+  border-radius: 999px; font: 700 1rem inherit; font-family: inherit; text-decoration: none; cursor: pointer; border: 0; }
+.btn { background: var(--accent); color: #fff; }
+.btn-ghost { background: var(--accent-soft); color: var(--accent); margin-top: 8px; }
+.btn[disabled] { opacity: .5; cursor: default; }
+.sticky-cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.sticky-cta .btn { width: 100%; max-width: 420px; }
+
+/* 선생님 목록 */
+.t-h1 { margin: .2em 0; }
+.t-list { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; }
+.t-item { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--fg); background: var(--bg); }
+.t-item img { width: 72px; height: 96px; object-fit: cover; border-radius: 8px; flex: none; }
+.t-item span { display: grid; min-width: 0; }
+.t-item small { color: var(--fg-2); font-size: .9rem; }
+.t-item em { color: var(--fg-3); font-style: normal; font-size: .85rem; }
+
+/* 선생님 상세 */
+.t-hero { display: grid; gap: 18px; }
+.t-photo { width: 100%; max-width: 360px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius); justify-self: center; }
+.t-intro { min-width: 0; }
+.t-intro h1 { margin: .1em 0 .3em; font-size: 1.6rem; }
+.t-intro h1 small { display: block; font-size: .95rem; color: var(--fg-2); font-weight: 500; }
+.t-career { padding-left: 1.1em; color: var(--fg-2); margin: 0 0 .8em; }
+.t-moments, .t-qs, .t-prices { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.t-moments li { padding: 10px 14px; background: var(--bg-soft); border-radius: 10px; }
+.t-qs a { display: block; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--fg); }
+.t-qs a::after { content: ' →'; color: var(--accent); }
+.t-prices li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.t-prices b { color: var(--accent); white-space: nowrap; }
+details { border-bottom: 1px solid var(--line); padding: 10px 0; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin: .5em 0 0; color: var(--fg-2); }
+
+@media (min-width: 720px) {
+  .t-list { grid-template-columns: 1fr 1fr; }
+  .t-hero { grid-template-columns: 300px 1fr; align-items: start; }
+}

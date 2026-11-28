@@ -23,7 +23,7 @@ const MSG = {
 const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
 const deckUrl = (deck, id) => `proto/decks/${deck}/${id}.webp`;
 
-export function mountRitual(root, { genre, deck = 'night-gold', sound = createSound(), api = httpApi, owner = false } = {}) {
+export function mountRitual(root, { genre, deck = 'night-gold', sound = createSound(), api = httpApi, owner = false, question = '' } = {}) {
   const positions = genre.spread.map(r => ROLES[r].label);
   const need = positions.length;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -66,6 +66,7 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
   ask.rows = 2;
   ask.placeholder = '마음속 질문을 적어 주세요 · 비워도 돼요';
   ask.setAttribute('aria-label', '질문(비워도 돼요)');
+  ask.value = [...String(question)].slice(0, 500).join('');
   const panel = el('section', 'result');
   panel.setAttribute('aria-live', 'polite');
   root.append(...slots, ...cards, msg, ask, cta, panel);

@@ -8,6 +8,7 @@ import { handlePay } from './pay.js';
 import { notifyOrder } from './notify.js';
 import { handleAdmin } from './admin.js';
 import { handleDraw } from './draw.js';
+import { handlePages } from './pages/teacher.js';
 
 const SERVE_HOSTS = [BRAND.host, 'localhost', '127.0.0.1'];
 // PayApp 결제 통보는 http·옛 호스트로 와도 받아야 한다(리다이렉트하면 통보가 사라짐)
@@ -56,7 +57,7 @@ export default {
     // 결제 알림 메일은 응답 뒤에 따로 돈다: 메일이 실패해도 결제 처리·PayApp 응답과 무관
     const notify = (kind, order) => ctx.waitUntil(notifyOrder(env, kind, order, c.origin).catch(e => console.error('[notify]', e?.message)));
     const res = await handleAuth(req, url, c, env) || await handlePay(req, url, c, env, notify) || await handleAdmin(req, url, c, env)
-      || await handleDraw(req, url, c, env);
+      || await handleDraw(req, url, c, env) || await handlePages(req, url, c, env);
     if (res) return res;
     return env.ASSETS.fetch(req);
   },
