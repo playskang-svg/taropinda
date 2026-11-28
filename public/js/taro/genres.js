@@ -32,3 +32,6 @@ export const GENRES = [
 
 const BY_ID = new Map(GENRES.map(g => [g.id, g]));
 export const genreById = id => BY_ID.get(id);
+
+// 유료 풀이 장 제목(책 화면과 무료 결과의 흐림 미리보기가 같이 쓴다)
+export const paidTitles = g => [`${g.label} 타로 풀이`, '카드별 풀이', '전체 흐름', '언제, 무엇을', '조심할 점', `${g.teacher} 선생님 총평`, '맺음'];

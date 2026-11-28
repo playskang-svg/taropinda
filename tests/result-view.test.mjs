@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resultHtml } from '../public/js/taro/result-view.js';
-import { genreById } from '../public/js/taro/genres.js';
+import { genreById, paidTitles } from '../public/js/taro/genres.js';
 
 const reading = {
   cards: [
@@ -22,15 +22,29 @@ test('글자는 이스케이프', () => {
   assert.ok(!h.includes('<b>해방'));
 });
 
-test('유료 장르: 선생님·가격이 적힌 비활성 버튼', () => {
+test('유료 장르: 선생님·가격이 적힌 활성 버튼(뽑기 id)', () => {
   const h = resultHtml({ reading, genre: genreById('love'), plan: { id: 't3', price: 9900 }, owner: false, drawId: 'D1' });
   assert.match(h, /루나 선생님 상세 풀이 열기 9,900원/);
-  assert.match(h, /<button[^>]*class="paid"[^>]*disabled/);
+  assert.match(h, /<button[^>]*class="paid"[^>]*data-order="D1"/);
+  assert.doesNotMatch(h, /<button[^>]*class="paid"[^>]*disabled/);
+});
+
+test('유료 장르: 흐림 미리보기에 유료 장 제목이 보인다', () => {
+  const h = resultHtml({ reading, genre: genreById('love'), plan: { id: 't3', price: 9900 }, owner: false, drawId: 'D1' });
+  for (const t of paidTitles(genreById('love'))) assert.ok(h.includes(t), t);
+  assert.ok(h.includes('루나 선생님 총평'));
+  assert.match(h, /class="r-lock"/);
+});
+
+test('뽑기 id 가 없으면(서버 실패) 결제 버튼 없음', () => {
+  const h = resultHtml({ reading, genre: genreById('love'), plan: { id: 't3', price: 9900 }, owner: false, drawId: null });
+  assert.ok(!h.includes('class="paid"'));
 });
 
 test('무료 장르는 결제 버튼 없음', () => {
   const h = resultHtml({ reading: { ...reading, cards: reading.cards.slice(0, 1) }, genre: genreById('today'), plan: null, owner: false, drawId: 'D1' });
   assert.ok(!h.includes('class="paid"'));
+  assert.ok(!h.includes('r-lock'));
 });
 
 test('운영자에게만 미리보기 링크', () => {

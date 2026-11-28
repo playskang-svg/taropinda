@@ -1,6 +1,6 @@
 // 무료·유료 풀이 조립. 카드 문장(lib = cards.gen.js)과 손으로 쓴 뼈대(frames)를 엮는 순수 함수.
 import { cardById } from '../../public/js/taro/cards.js';
-import { genreById, ROLES } from '../../public/js/taro/genres.js';
+import { genreById, ROLES, paidTitles } from '../../public/js/taro/genres.js';
 import { josa } from '../../public/js/taro/josa.js';
 import { ROLE_FRAME, PATTERN_TEXT, TIMING, DISCLAIMER, CLOSING } from './frames.js';
 import { patternsOf } from './rules.js';
@@ -90,17 +90,18 @@ export function paidReading(lib, { genre, picks, question = '' }) {
   const caution = rev.length ? rev : roleCaution.length ? roleCaution
     : [`흐름이 거꾸로 바뀌면 이런 점을 조심하세요. ${first.flipAdvice || first.advice}`];
 
+  const T = paidTitles(g);
   return {
-    title: `${g.label} 타로 풀이`,
+    title: T[0],
     question: String(question).slice(0, 500),
     chapters: [
-      { id: 'cover', title: `${g.label} 타로 풀이`, paragraphs: cover },
-      { id: 'cards', title: '카드별 풀이', paragraphs: cardParas },
-      { id: 'flow', title: '전체 흐름', paragraphs: flow },
-      { id: 'timing', title: '언제, 무엇을', paragraphs: timing },
-      { id: 'caution', title: '조심할 점', paragraphs: caution },
-      { id: 'summary', title: `${g.teacher} 선생님 총평`, paragraphs: ruleSummary(lib, { genre, picks }) },
-      { id: 'closing', title: '맺음', paragraphs: [CLOSING[g.teacher], DISCLAIMER] },
+      { id: 'cover', title: T[0], paragraphs: cover },
+      { id: 'cards', title: T[1], paragraphs: cardParas },
+      { id: 'flow', title: T[2], paragraphs: flow },
+      { id: 'timing', title: T[3], paragraphs: timing },
+      { id: 'caution', title: T[4], paragraphs: caution },
+      { id: 'summary', title: T[5], paragraphs: ruleSummary(lib, { genre, picks }) },
+      { id: 'closing', title: T[6], paragraphs: [CLOSING[g.teacher], DISCLAIMER] },
     ],
   };
 }

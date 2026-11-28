@@ -5,6 +5,7 @@ import { cardById } from './cards.js';
 import { ROLES } from './genres.js';
 import { httpApi } from './api.js';
 import { resultHtml } from './result-view.js';
+import { openPayment } from './pay-client.js';
 import { makeDraw } from './draw.js';
 import { createRitual, reduce, pickedCards } from './ritual-state.js';
 import { cardSize, fanLayout, slotLayout, timings } from './fan.js';
@@ -214,6 +215,22 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
     return state !== prev;
   }
 
+  // 상세 풀이 결제: 버튼을 잠그고 주문을 만든 뒤 결제창(또는 테스트 결제)으로. 실패하면 버튼 아래에 이유를 보여 준다
+  async function startPayment(btn) {
+    if (btn.disabled) return;
+    const label = btn.textContent, msg = panel.querySelector('[data-pay-msg]');
+    btn.disabled = true;
+    btn.textContent = '결제를 여는 중이에요…';
+    if (msg) msg.textContent = '';
+    try {
+      await openPayment(await api.order(btn.dataset.order), { api, genre: genre.id });
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = label;
+      if (msg) msg.textContent = err?.message && !/^\/api\//.test(err.message) ? err.message : '결제를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+    }
+  }
+
   function startRitual() {
     if (!dispatch({ type: 'shuffle' })) return;
     const my = gen;
@@ -305,6 +322,8 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
   const onClick = e => {
     if (e.target.closest('.cta')) return state.phase === 'done' ? reset() : startRitual();
     if (e.target.closest('.again')) return reset();
+    const pay = e.target.closest('.paid[data-order]');
+    if (pay) return startPayment(pay);
     if (e.target.closest('.result, .ask')) return;
     const c = e.target.closest('.card');
     if (c) onCardClick(c);
