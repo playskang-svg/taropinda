@@ -65,3 +65,11 @@ details p { margin: .5em 0 0; color: var(--fg-2); }
   .t-list { grid-template-columns: 1fr 1fr; }
   .t-hero { grid-template-columns: 300px 1fr; align-items: start; }
 }
+
+/* 내 풀이 */
+.my-list { list-style: none; padding: 0; margin: 12px 0 24px; display: grid; gap: 10px; }
+.my-item { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--fg); }
+.my-item span { color: var(--fg-2); font-size: .9rem; }
+.my-item em { color: var(--accent); font-style: normal; font-size: .88rem; }
+.my-login { display: flex; flex-wrap: wrap; gap: 8px; }
+.my-login .btn-ghost { margin-top: 0; }
