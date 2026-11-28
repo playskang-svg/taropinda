@@ -2,7 +2,7 @@
 
 ## 한눈에 보기
 - 8명 전원 hello 1종. 사이트 파일: `public/audio/teachers/<id>-hello.mp3` (모노 44.1kHz 72kbps, 앞뒤 무음 제거, 5.7~8.3초).
-- 원본 후보: `assets-src/audio/teachers/<id>-hello-1.mp3`, `-2.mp3` (ElevenLabs가 한 번에 주는 후보 2개, 128kbps). 사이트에는 1번을 넣었다.
+- 원본 후보: `assets-src/audio/teachers/<id>-hello-1.mp3`, `-2.mp3` (ElevenLabs가 한 번에 주는 후보 2개, 128kbps). 사이트에는 1번을 넣었다. 2026-11-28 사용자가 비교 페이지에서 들어 보고 8명 모두 1번으로 확정했다.
 - 후보 비교 페이지: `assets-src/audio/teachers/index.html` (그 폴더를 정적 서버로 열어 들어 본다).
 - 대사는 `public/js/taro/teachers.js` 의 `voice.samples[0]` 그대로.
 - 책 화면 듣기(서버 낭독)는 별개: MonoGPT `gpt-4o-mini-tts` + `MONOROUTER_KEY` (`src/tts.js`). 목소리가 인사 음성과 같지는 않다.
