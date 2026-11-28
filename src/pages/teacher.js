@@ -50,7 +50,7 @@ ${t.hello ? '<script type="module" src="/js/taro/hello.js"></script>' : ''}`;
 }
 
 // 사진은 파일이 있을 때만 보인다(정적 파일에 HEAD 로 물어본다)
-const hasPhoto = async (env, origin, id) => {
+export const hasPhoto = async (env, origin, id) => {
   try { return (await env.ASSETS.fetch(new Request(origin + photoSrc(id), { method: 'HEAD' }))).ok; } catch { return false; }
 };
 

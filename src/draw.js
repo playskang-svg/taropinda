@@ -26,7 +26,21 @@ const fromRow = r => r && ({
   id: r.id, genre: r.genre, deck: r.deck, picks: r.picks ? JSON.parse(r.picks) : null,
   question: r.question || '', userId: r.user_id, createdAt: r.created_at, data: JSON.parse(r.data),
 });
-const load = async (db, id) => fromRow(await db.prepare('SELECT * FROM draws WHERE id = ?').bind(id).first());
+export const loadDraw = async (db, id) => fromRow(await db.prepare('SELECT * FROM draws WHERE id = ?').bind(id).first());
+const load = loadDraw;
+
+// AI 총평을 붙인 유료 풀이. 성공한 총평만 draws.data.ai 에 저장하고, 실패하면 규칙 총평으로 열어 다음에 다시 시도한다.
+export async function fullReading(env, db, draw, { lib = CARD_LIB, fetchFn = fetch } = {}) {
+  const args = { genre: draw.genre, picks: draw.picks, question: draw.question };
+  const ai = draw.data.ai ? { source: 'ai', paragraphs: draw.data.ai } : await aiSummary(env, lib, args, { fetchFn });
+  if (ai.source === 'ai' && !draw.data.ai) {
+    draw.data = { ...draw.data, ai: ai.paragraphs };
+    await db.prepare('UPDATE draws SET data = ? WHERE id = ?').bind(JSON.stringify(draw.data), draw.id).run();
+  }
+  const paid = paidReading(lib, args);
+  paid.chapters.find(ch => ch.id === 'summary').paragraphs = ai.paragraphs;
+  return { paid, ai };
+}
 
 // 고른 자리 번호 검사: 정수, 0~77, 겹침 없음, 개수 = 장 수
 function validPicks(picks, need, size) {
@@ -91,13 +105,7 @@ export async function handleDraw(req, url, c, env, { lib = CARD_LIB, fetchFn = f
     if (!isOwner(c, req, await currentUser(c, db, req).catch(() => null))) return notFound();
     const d = await load(db, hit[1]);
     if (!d?.picks) return notFound();
-    const args = { genre: d.genre, picks: d.picks, question: d.question };
-    let ai = d.data.ai ? { source: 'ai', paragraphs: d.data.ai } : await aiSummary(env, lib, args, { fetchFn });
-    if (ai.source === 'ai' && !d.data.ai) {
-      await db.prepare('UPDATE draws SET data = ? WHERE id = ?').bind(JSON.stringify({ ...d.data, ai: ai.paragraphs }), d.id).run();
-    }
-    const paid = paidReading(lib, args);
-    paid.chapters.find(ch => ch.id === 'summary').paragraphs = ai.paragraphs;
+    const { paid, ai } = await fullReading(env, db, d, { lib, fetchFn });
     return new Response(previewHtml(paid, ai), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   }
 
