@@ -1,3 +1,4 @@
+// 지금 사이트의 인사 음성은 ElevenLabs 로 만들었다(docs/voices.md). 이 스크립트는 MonoGPT 목소리로 다시 만들 때의 대안이다.
 // 선생님 인사 음성 만들기: 선생님마다 voice.samples[0] 을 서버 낭독 목소리로 읽어 public/audio/teachers/<id>-hello.mp3 로 저장.
 // 실행: MONOROUTER_KEY=... node tools/make-hello.mjs  (이미 있는 파일은 건너뜀, --force 로 다시)
 // 다 만든 뒤 teachers.js 의 hello 를 사람이 true 로 바꾼다(들어 보고 고르기).

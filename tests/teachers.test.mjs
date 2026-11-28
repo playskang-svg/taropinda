@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TEACHERS, teacherById, teacherOfGenre } from '../public/js/taro/teachers.js';
@@ -43,7 +44,8 @@ test('개수: 질문 4, 순간 3, FAQ 3~5, 경력 2줄, 샘플 3, 질문 겹침 
     assert.equal(t.career.length, 2, t.id);
     assert.equal(t.voice.samples.length, 3, t.id);
     assert.ok(['f', 'm'].includes(t.gender), t.id);
-    assert.equal(t.hello, false, t.id);
+    assert.equal(t.hello, true, t.id);   // 인사 음성: ElevenLabs 로 만든 public/audio/teachers/<id>-hello.mp3
+    assert.ok(existsSync(new URL(`../public/audio/teachers/${t.id}-hello.mp3`, import.meta.url)), t.id + ' hello mp3');
     assert.ok(t.tts.voice && t.tts.who, t.id);
     assert.match(t.look, /3:4/, t.id);
     allQ.push(...t.questions);

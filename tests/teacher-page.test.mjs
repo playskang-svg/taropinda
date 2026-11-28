@@ -55,7 +55,7 @@ test('사진 파일이 없으면 img 도 글자 대체도 없다', () => {
 
 test('hello 가 false 면 인사 듣기 버튼 없음, true 면 있음', () => {
   const t = teacherById('luna');
-  assert.ok(!renderTeacherPage(t, { photo: true }).includes('인사 듣기'));
+  assert.ok(!renderTeacherPage({ ...t, hello: false }, { photo: true }).includes('인사 듣기'));
   const h = renderTeacherPage({ ...t, hello: true }, { photo: true });
   assert.ok(h.includes('인사 듣기'));
   assert.ok(h.includes('/audio/teachers/luna-hello.mp3'));
