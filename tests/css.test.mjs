@@ -23,3 +23,8 @@ test('의식 화면은 두 번 탭 확대를 막는다', () => {
 test('hover 들어올림은 hover 가능한 기기에서만', () => {
   assert.match(css, /@media\s*\(hover:\s*hover\)[\s\S]*?\.ritual\.picking \.card:not\(\.picked\):hover/);
 });
+
+test('밝은 페이지 CSS: font 줄임형에 inherit 를 섞지 않는다(줄 전체가 무시됨)', async () => {
+  const site = await readFile(new URL('../public/css/site.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(site, /font:[^;]*\binherit\b[^;]*;/);
+});

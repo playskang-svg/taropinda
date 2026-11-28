@@ -51,6 +51,10 @@ test('개수: 질문 4, 순간 3, FAQ 3~5, 경력 2줄, 샘플 3, 질문 겹침 
   assert.equal(new Set(allQ).size, allQ.length);
 });
 
+test('선생님 말은 해요체(합쇼체 ~니다 없음): 인사 음성이 이 문장을 읽는다', () => {
+  for (const t of TEACHERS) for (const s of [t.concept, ...t.voice.samples]) assert.doesNotMatch(s, /니다[.?!]?(\s|$)/, `${t.id}: ${s}`);
+});
+
 test('목소리는 선생님마다 다르다', () => {
   const v = TEACHERS.map(t => t.tts.voice);
   assert.equal(new Set(v).size, v.length);

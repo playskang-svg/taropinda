@@ -29,10 +29,20 @@ export async function paidOrder(c, db, id, k) {
   return draw?.picks ? { order, draw } : null;
 }
 
+// PayApp 결제창(PAY_WIN)이 결제를 마치고 이 주소로 돌아오면 원래 창에 띄우고 결제창은 닫는다(사주와 같음)
+const HANDOFF = `<script>try{if(window.name==='PayAppWindow'&&window.opener&&!window.opener.closed){window.opener.location.href=location.href;window.close()}}catch(e){}</script>`;
+
 function pendingPage(id, k) {
   return page({ title: `결제 확인 중 | ${BRAND.name}`, noindex: true, body: `<main class="wrap center"><h1>결제 확인 중이에요</h1>
-<p class="lead">결제가 확인되면 이 화면이 풀이로 바뀌어요. 창을 닫지 말고 잠시만 기다려 주세요.</p><p class="spinner" aria-hidden="true"></p></main>
-<script>(function(){var u='/api/order/status?id=${id}&k=${encodeURIComponent(k)}',n=0;function t(){fetch(u,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.state==='paid'||j.state==='canceled')location.reload();else if(++n<150)setTimeout(t,2000)}).catch(function(){if(++n<150)setTimeout(t,2000)})}setTimeout(t,2000)})();</script>` });
+<p class="lead">결제가 확인되면 이 화면이 풀이로 바뀌어요. 창을 닫지 말고 잠시만 기다려 주세요.</p><p class="spinner" aria-hidden="true"></p>
+<p>결제창이 뜨지 않았거나 닫혔다면 다시 열어 주세요.</p><p><button type="button" class="btn" data-repay>결제창 다시 열기</button></p><p class="ask-msg" data-repay-msg role="status"></p></main>
+<script type="module">import { payFor } from '/js/taro/pay-client.js';
+const b = document.querySelector('[data-repay]'), m = document.querySelector('[data-repay-msg]'), d = ${jsonScript({ id, k })};
+b.addEventListener('click', () => { b.disabled = true; m.textContent = '';
+  payFor(() => fetch('/api/order/pay?id=' + d.id + '&k=' + encodeURIComponent(d.k), { cache: 'no-store' }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || '잠시 뒤 다시 눌러 주세요.'); return j; }),
+    { api: { mockpay: (i, key) => fetch('/api/order/' + i + '/mockpay?k=' + encodeURIComponent(key), { method: 'POST' }) }, go: u => { location.href = u; } })
+    .catch(e => { m.textContent = e.message; }).finally(() => { b.disabled = false; }); });</script>
+<script>(function(){var u='/api/order/status?id=${id}&k=${encodeURIComponent(k)}',n=0;function t(){fetch(u,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.state==='paid'||j.state==='canceled')location.reload();else if(++n<150)setTimeout(t,2000)}).catch(function(){if(++n<150)setTimeout(t,2000)})}setTimeout(t,2000)})();</script>`, head: HANDOFF, css: ['/css/book.css'] });
 }
 
 const canceledPage = () => page({ title: `환불된 풀이 | ${BRAND.name}`, noindex: true,
@@ -105,5 +115,5 @@ ${toc}<article data-book>${sections}</article>
 <p class="fine">AI 타로 선생님이 쓴 풀이예요. 결정을 돕는 참고 자료이고, 의료·법률·투자 판단을 대신하지 않아요.</p></main>
 <script type="application/json" id="reading-data">${jsonScript(data)}</script>
 <script type="module" src="/js/taro/book.js"></script><script type="module" src="/js/taro/tts-client.js"></script><script type="module" src="/js/taro/ask-client.js"></script>`;
-  return html(page({ title: `${paid.title} | ${BRAND.name}`, noindex: true, css: ['/css/book.css'], body }), 200, NO_STORE);
+  return html(page({ title: `${paid.title} | ${BRAND.name}`, noindex: true, css: ['/css/book.css'], head: HANDOFF, body }), 200, NO_STORE);
 }

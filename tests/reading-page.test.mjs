@@ -54,6 +54,8 @@ test('결제 전이면 확인 중 화면과 상태 확인 스크립트', async (
   const h = await r.text();
   assert.ok(h.includes('결제 확인 중'));
   assert.ok(h.includes('/api/order/status'));
+  assert.ok(h.includes('data-repay'), '결제창 다시 열기 버튼');
+  assert.ok(h.includes('PayAppWindow'), '결제창에서 돌아오면 원래 창으로 넘김');
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 

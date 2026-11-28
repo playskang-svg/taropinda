@@ -97,13 +97,38 @@ test('같은 뽑기가 이미 결제됐으면 새 주문 없이 그 주문을 �
   assert.equal(orderRows(env), n);
 });
 
-test('결제 안 된 주문만 있으면 새 주문을 만든다(결제창을 다시 열 수 있게)', async () => {
+test('결제 전 주문이 있으면 그 주문을 다시 준다(두 주문이 따로 결제되는 이중 결제 막기)', async () => {
   const env = makeEnv(PAY);
   const drawId = drawOf(env, 'love');
   const j1 = await (await order(env, { drawId })).json();
+  const n = orderRows(env);
   const r = await order(env, { drawId });
-  assert.equal(r.status, 201);
-  assert.notEqual((await r.json()).id, j1.id);
+  assert.equal(r.status, 200);
+  const j2 = await r.json();
+  assert.equal(j2.id, j1.id);
+  assert.equal(j2.key, j1.key);
+  assert.equal(j2.pay.var1, j1.id);
+  assert.equal(orderRows(env), n);
+  // 같은 주문에 두 번째 결제번호가 오면 중복 결제로 알린다(기존 경로)
+  const sent = [];
+  const c = config(env, new URL(O));
+  const send = mul => handleFeedback(new Request(O, { method: 'POST', body: new URLSearchParams({ userid: 'u', linkkey: 'k', linkval: 'v', price: '9900', var1: j1.id, var2: j1.key, pay_state: '4', mul_no: mul }) }), c, env.DB, kind => sent.push(kind));
+  await send('m1');
+  await send('m2');
+  assert.deepEqual(sent, ['paid', 'duplicate']);
+});
+
+test('결제창 다시 열기: 결제 전 주문은 결제창 값, 열쇠 틀림 404, 결제됨은 풀이 주소', async () => {
+  const env = makeEnv(PAY);
+  const j = await (await order(env, { drawId: drawOf(env, 'love') })).json();
+  assert.equal((await run(env, `/api/order/pay?id=${j.id}&k=bad`)).status, 404);
+  const r = await run(env, `/api/order/pay?id=${j.id}&k=${j.key}`);
+  assert.equal(r.status, 200);
+  const p = await r.json();
+  assert.equal(p.pay.var1, j.id);
+  assert.equal(p.url, j.url);
+  await feedback(env, { id: j.id, price: 9900 });
+  assert.deepEqual(await (await run(env, `/api/order/pay?id=${j.id}&k=${j.key}`)).json(), { id: j.id, key: j.key, url: j.url, paid: true });
 });
 
 test('올바른 통보 → paid, 알림 1번, 같은 통보가 또 와도 알림은 그대로', async () => {

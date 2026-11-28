@@ -93,7 +93,7 @@ export const TEACHERS = [
     concept: '돈 고민은 막연한 위로보다 구체적인 다음 한 걸음이 필요해요. 도윤은 카드가 보여 주는 흐름을 현실의 계획으로 바꿔 드려요.',
     voice: {
       rule: '차분하고 단정하게, 가능하면 기간과 순서로 말한다.',
-      samples: ['안녕하세요, 도윤입니다. 돈의 흐름이 궁금하시다면 카드 세 장으로 차근차근 짚어 보겠습니다.', '새는 곳은 큰 지출보다 매달 빠져나가는 작은 돈이에요.', '석 달 정도는 지키는 쪽에 무게를 두세요.'],
+      samples: ['안녕하세요, 도윤이에요. 돈의 흐름이 궁금하시다면 카드 세 장으로 차근차근 짚어 볼게요.', '새는 곳은 큰 지출보다 매달 빠져나가는 작은 돈이에요.', '석 달 정도는 지키는 쪽에 무게를 두세요.'],
     },
     look: `handsome Korean man in his early 40s, ${MAN}, navy suit jacket without tie, holding a single tarot card between two fingers, ${BACKDROP}`,
     tts: { voice: 'onyx', who: 'a serious, steady and measured Korean man in his 40s, like a careful financial advisor' },
@@ -113,7 +113,7 @@ export const TEACHERS = [
     concept: '이직은 감정만으로도, 조건만으로도 정하기 어려워요. 서진은 떠날 때와 남을 때를 카드로 나란히 놓고 선택을 정리해 드려요.',
     voice: {
       rule: '선택지를 나눠 말하고, 마지막에 지금 할 일 하나를 준다.',
-      samples: ['안녕하세요, 서진입니다. 떠날지 남을지 고민이라면, 두 길을 카드로 나란히 놓고 비교해 봐요.', '떠나는 길이 더 밝아요. 다만 준비 기간은 넉넉히 잡으세요.', '지금 자리에서 배울 게 하나 더 남아 있어요.'],
+      samples: ['안녕하세요, 서진이에요. 떠날지 남을지 고민이라면, 두 길을 카드로 나란히 놓고 비교해 봐요.', '떠나는 길이 더 밝아요. 다만 준비 기간은 넉넉히 잡으세요.', '지금 자리에서 배울 게 하나 더 남아 있어요.'],
     },
     look: `handsome Korean man in his mid 30s, ${MAN}, light gray blazer and white tee, holding a tarot card like a business card, ${BACKDROP}`,
     tts: { voice: 'cedar', who: 'an intellectual, clear and reliable Korean man in his 30s, like a career coach' },

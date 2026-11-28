@@ -25,7 +25,7 @@ h2 { font-size: 1.1rem; margin: 2em 0 .6em; }
 .fine { margin-top: 2.5em; font-size: .82rem; color: var(--fg-3); }
 
 .btn, .btn-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px;
-  border-radius: 999px; font: 700 1rem inherit; font-family: inherit; text-decoration: none; cursor: pointer; border: 0; }
+  border-radius: 999px; font-family: inherit; font-size: 1rem; font-weight: 700; text-decoration: none; cursor: pointer; border: 0; }
 .btn { background: var(--accent); color: #fff; }
 .btn-ghost { background: var(--accent-soft); color: var(--accent); margin-top: 8px; }
 .btn[disabled] { opacity: .5; cursor: default; }

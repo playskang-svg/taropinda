@@ -5,7 +5,7 @@ import { cardById } from './cards.js';
 import { ROLES } from './genres.js';
 import { httpApi } from './api.js';
 import { resultHtml } from './result-view.js';
-import { openPayment } from './pay-client.js';
+import { payFor } from './pay-client.js';
 import { makeDraw } from './draw.js';
 import { createRitual, reduce, pickedCards } from './ritual-state.js';
 import { cardSize, fanLayout, slotLayout, timings } from './fan.js';
@@ -223,7 +223,7 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
     btn.textContent = '결제를 여는 중이에요…';
     if (msg) msg.textContent = '';
     try {
-      await openPayment(await api.order(btn.dataset.order), { api, genre: genre.id });
+      await payFor(() => api.order(btn.dataset.order), { api, genre: genre.id });
     } catch (err) {
       btn.disabled = false;
       btn.textContent = label;

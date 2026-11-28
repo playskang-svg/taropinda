@@ -9,6 +9,13 @@ import { genreById } from '../public/js/taro/genres.js';
 const DRAW_ID = /^D[A-Za-z0-9]{21}$/;
 export const readingUrl = (id, key) => `/reading/${id}?k=${key}`;
 
+// 화면에 주는 주문 응답: 결제됨 → paid, 테스트 주문 → test(화면이 mockpay), 아니면 PayApp 결제창 값
+function orderReply(c, order) {
+  const key = orderKey(c.secret, order.id), base = { id: order.id, key, url: readingUrl(order.id, key) };
+  if (order.state === 'paid') return { ...base, paid: true };
+  return order.test ? { ...base, test: true } : { ...base, test: false, pay: payParams(c, order, key) };
+}
+
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const CANCEL = ['8', '9', '16', '31', '32', '64'];
 
@@ -94,22 +101,30 @@ export async function handlePay(req, url, c, env, notify) {
     if (!plan) return json({ error: '무료 풀이예요.' }, 400);
     const store = orderStore(db);
     // 같은 뽑기를 이미 결제했으면 새로 만들지 않고 그 풀이로 보낸다(중복 결제 막기)
-    const done = (await store.byDraw(body.drawId)).find(o => o.state === 'paid');
-    if (done) {
-      const key = orderKey(c.secret, done.id);
-      return json({ id: done.id, key, url: readingUrl(done.id, key), paid: true });
-    }
+    const orders = await store.byDraw(body.drawId);
+    const done = orders.find(o => o.state === 'paid');
+    if (done) return json(orderReply(c, done));
     const me = await currentUser(c, db, req);
     const test = isTest(c, req, url, me);
     if (!c.payOn && !test) return json({ error: '결제를 잠시 준비하고 있어요.' }, 503);
+    // 결제 전 주문이 있으면 그 주문으로 결제창을 다시 연다: 두 주문이 따로 결제되면 중복 결제를 알아챌 수 없다
+    const open = orders.find(o => o.state === 'pending' && o.test === test);
+    if (open) return json(orderReply(c, open), 200);
     const order = {
       id: newOrderId(), planId: plan.id, state: 'pending', price: plan.price, userId: me?.id || null, test,
       createdAt: new Date().toISOString(), data: { drawId: body.drawId, question: draw.question || '' },
     };
     await store.save(order);
-    const key = orderKey(c.secret, order.id);
-    // 테스트 주문은 결제창 없이 화면이 mockpay 를 부른다
-    return json({ id: order.id, key, url: readingUrl(order.id, key), test, ...(test ? {} : { pay: payParams(c, order, key) }) }, 201);
+    return json(orderReply(c, order), 201);
+  }
+
+  // 결제창 다시 열기(결제 확인 중 화면): 열쇠가 맞는 주문의 결제창 값
+  if (m === 'GET' && p === '/api/order/pay') {
+    const id = url.searchParams.get('id') || '';
+    const order = c.secret && ORDER_ID.test(id) && keyOk(c.secret, id, url.searchParams.get('k')) ? await orderStore(db).get(id) : null;
+    if (!order) return json({ error: 'not found' }, 404);
+    if (order.state === 'canceled') return json({ error: '환불된 주문이에요.' }, 409);
+    return json(orderReply(c, order));
   }
 
   if (m === 'GET' && p === '/api/order/status') {
