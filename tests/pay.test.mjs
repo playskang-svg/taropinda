@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import worker, { config } from '../src/worker.js';
 import { handleFeedback } from '../src/pay.js';
 import { orderKey } from '../src/orders.js';
-import { sign } from '../src/session.js';
 import { makeEnv } from './helpers/d1.mjs';
 
 const PAY = { PAYAPP_USER_ID: 'u', PAYAPP_LINK_KEY: 'k', PAYAPP_LINK_VAL: 'v', PAYMENT_ENABLED: '1' };
@@ -18,8 +17,19 @@ function feedback(env, o, over = {}, base = O) {
   return worker.fetch(new Request(base + '/api/pay/feedback', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(f) }), env, { waitUntil() {} });
 }
 
-async function newOrder(env, planId = 't3') {
-  const r = await order(env, { planId, question: '이직해도 될까요?' });
+// 카드를 다 고른 뽑기 한 건(기본: 직업·이직 3장)
+let seq = 0;
+function drawOf(env, genre = 'career', { picks = true, question = '이직해도 될까요?' } = {}) {
+  const id = 'D' + String(++seq).padStart(21, '0');
+  const p = { career: 3, love: 3, reunion: 5, today: 1, life: 10 }[genre] || 3;
+  env.DB.raw.prepare('INSERT INTO draws (id, genre, deck, picks, question, user_id, created_at, data) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)')
+    .run(id, genre, 'night-gold', picks ? JSON.stringify(Array.from({ length: p }, (_, i) => ({ id: i, reversed: false }))) : null, question, '2026-11-28T00:00:00Z', '{"order":[]}');
+  return id;
+}
+const orderRows = env => env.DB.raw.prepare('SELECT COUNT(*) n FROM orders').get().n;
+
+async function newOrder(env, genre = 'career') {
+  const r = await order(env, { drawId: drawOf(env, genre) });
   assert.equal(r.status, 201);
   const j = await r.json();
   return { id: j.id, key: j.key, price: row(env, j.id).price, pay: j.pay };
@@ -42,20 +52,58 @@ test('주문 만들기: pending, 가격은 상품표, 결제창 값', async () =
   assert.equal(o.pay.var2, o.key);
 });
 
-test('주문 거절: 없는 상품 400, 묶음 비로그인 401, 결제 꺼짐 503', async () => {
-  assert.equal((await order(makeEnv(PAY), { planId: 'nope' })).status, 400);
-  assert.equal((await order(makeEnv(PAY), { planId: 'pack3' })).status, 401);
-  assert.equal((await order(makeEnv({ ...PAY, PAYMENT_ENABLED: '0' }), { planId: 't3' })).status, 503);
-  assert.equal((await order(makeEnv({ ...PAY, SESSION_SECRET: '' }), { planId: 't3' })).status, 500);
+test('주문 거절: 예전 planId 몸통 400, 결제 꺼짐 503, 비밀값 없음 500', async () => {
+  assert.equal((await order(makeEnv(PAY), { planId: 't3' })).status, 400);
+  let env = makeEnv({ ...PAY, PAYMENT_ENABLED: '0' });
+  assert.equal((await order(env, { drawId: drawOf(env) })).status, 503);
+  env = makeEnv({ ...PAY, SESSION_SECRET: '' });
+  assert.equal((await order(env, { drawId: drawOf(env) })).status, 500);
 });
 
-test('묶음은 로그인하면 주문된다', async () => {
+test('뽑기 없음 404, 아직 안 고름 409, 무료 장르 400', async () => {
   const env = makeEnv(PAY);
-  env.DB.raw.prepare(`INSERT INTO users (id, provider, provider_id, data) VALUES ('u1','kakao','1','{"id":"u1"}')`).run();
-  const cookie = `tp_sess=${encodeURIComponent(sign('test-secret', { uid: 'u1', exp: Date.now() + 60_000 }))}`;
-  const r = await order(env, { planId: 'pack3' }, { cookie });
+  assert.equal((await order(env, { drawId: 'D' + 'x'.repeat(21) })).status, 404);
+  assert.equal((await order(env, { drawId: 'nope' })).status, 404);
+  assert.equal((await order(env, { drawId: drawOf(env, 'love', { picks: false }) })).status, 409);
+  assert.equal((await order(env, { drawId: drawOf(env, 'today') })).status, 400);
+  assert.equal(orderRows(env), 0);
+});
+
+test('가격·상품은 뽑기의 장르에서, 질문은 뽑기의 것, url 은 풀이 주소', async () => {
+  const env = makeEnv(PAY);
+  for (const [genre, plan, price] of [['love', 't3', 9900], ['reunion', 't5', 14900], ['life', 'celtic', 19800]]) {
+    const drawId = drawOf(env, genre, { question: '연락이 올까요?' });
+    const r = await order(env, { drawId, question: '다른 질문' });
+    assert.equal(r.status, 201);
+    const j = await r.json(), o = row(env, j.id);
+    assert.equal(o.plan_id, plan);
+    assert.equal(o.price, price);
+    assert.deepEqual(JSON.parse(o.data), { drawId, question: '연락이 올까요?' });
+    assert.equal(j.url, `/reading/${j.id}?k=${j.key}`);
+    assert.equal(j.test, false);
+  }
+});
+
+test('같은 뽑기가 이미 결제됐으면 새 주문 없이 그 주문을 돌려준다', async () => {
+  const env = makeEnv(PAY);
+  const drawId = drawOf(env, 'love');
+  const j1 = await (await order(env, { drawId })).json();
+  await feedback(env, { id: j1.id, price: 9900 });
+  assert.equal(row(env, j1.id).state, 'paid');
+  const n = orderRows(env);
+  const r = await order(env, { drawId });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { id: j1.id, key: j1.key, url: `/reading/${j1.id}?k=${j1.key}`, paid: true });
+  assert.equal(orderRows(env), n);
+});
+
+test('결제 안 된 주문만 있으면 새 주문을 만든다(결제창을 다시 열 수 있게)', async () => {
+  const env = makeEnv(PAY);
+  const drawId = drawOf(env, 'love');
+  const j1 = await (await order(env, { drawId })).json();
+  const r = await order(env, { drawId });
   assert.equal(r.status, 201);
-  assert.equal(row(env, (await r.json()).id).user_id, 'u1');
+  assert.notEqual((await r.json()).id, j1.id);
 });
 
 test('올바른 통보 → paid, 알림 1번, 같은 통보가 또 와도 알림은 그대로', async () => {
@@ -150,9 +198,11 @@ test('상태 조회: 열쇠가 맞아야 한다', async () => {
 
 test('테스트 모드: 결제가 꺼져 있어도 주문되고 mockpay로 paid, 일반 주문은 mockpay 404', async () => {
   const env = makeEnv({ ...PAY, PAYMENT_ENABLED: '0', REPORT_TEST_KEY: 'tk' });
-  const r = await order(env, { planId: 't5' }, {}, '?test=tk');
+  const r = await order(env, { drawId: drawOf(env, 'reunion') }, {}, '?test=tk');
   assert.equal(r.status, 201);
   const j = await r.json();
+  assert.equal(j.test, true);
+  assert.equal(j.pay, undefined);
   assert.equal(row(env, j.id).test, 1);
   assert.equal((await run(env, `/api/order/${j.id}/mockpay?k=${j.key}`, { method: 'POST' })).status, 200);
   assert.equal(row(env, j.id).state, 'paid');
@@ -165,7 +215,7 @@ test('테스트 모드: 결제가 꺼져 있어도 주문되고 mockpay로 paid,
 
 test('테스트 키가 틀리면 테스트 주문이 아니다', async () => {
   const env = makeEnv({ ...PAY, REPORT_TEST_KEY: 'tk' });
-  const j = await (await order(env, { planId: 't3' }, {}, '?test=nope')).json();
+  const j = await (await order(env, { drawId: drawOf(env) }, {}, '?test=nope')).json();
   assert.equal(row(env, j.id).test, 0);
 });
 

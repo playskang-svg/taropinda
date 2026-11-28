@@ -4,13 +4,17 @@ import { BRAND, planById } from './brand.js';
 import { json, text } from './http.js';
 import { currentUser, isOwner } from './session.js';
 import { orderStore, newOrderId, orderKey, keyOk, ORDER_ID } from './orders.js';
+import { genreById } from '../public/js/taro/genres.js';
+
+const DRAW_ID = /^D[A-Za-z0-9]{21}$/;
+export const readingUrl = (id, key) => `/reading/${id}?k=${key}`;
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const CANCEL = ['8', '9', '16', '31', '32', '64'];
 
 export const payParams = (c, order, key) => ({
   userid: c.payapp.userid, shopname: BRAND.name, goodname: `${BRAND.name} ${planById(order.planId).label}`, price: String(order.price), recvphone: '',
-  feedbackurl: `${c.origin}/api/pay/feedback`, returnurl: `${c.origin}/reading/${order.id}?k=${key}`, var1: order.id, var2: key,
+  feedbackurl: `${c.origin}/api/pay/feedback`, returnurl: c.origin + readingUrl(order.id, key), var1: order.id, var2: key,
   smsuse: 'n', redirectpay: '1', skip_cstpage: 'y', checkretry: 'y',
 });
 
@@ -80,20 +84,32 @@ export async function handlePay(req, url, c, env, notify) {
   if (m === 'POST' && p === '/api/order') {
     if (!c.secret) return json({ error: 'server not configured' }, 500);
     let body = {};
-    try { body = await req.json(); } catch {}
-    const plan = planById(body.planId);
-    if (!plan) return json({ error: '상품을 찾을 수 없습니다.' }, 400);
+    try { body = JSON.parse((await req.text()).slice(0, 4000)); } catch {}
+    // 주문은 늘 뽑기에 묶인다: 상품·가격·질문은 뽑기에서 정한다(화면이 보낸 값은 믿지 않음). pack3 묶음은 아직 없음
+    if (typeof body?.drawId !== 'string') return json({ error: '뽑기 정보가 필요해요.' }, 400);
+    const draw = DRAW_ID.test(body.drawId) ? await db.prepare('SELECT genre, picks, question FROM draws WHERE id = ?').bind(body.drawId).first() : null;
+    if (!draw) return json({ error: 'not found' }, 404);
+    if (!draw.picks) return json({ error: '카드를 다 고른 뒤에 열 수 있어요.' }, 409);
+    const plan = planById(genreById(draw.genre)?.planId);
+    if (!plan) return json({ error: '무료 풀이예요.' }, 400);
+    const store = orderStore(db);
+    // 같은 뽑기를 이미 결제했으면 새로 만들지 않고 그 풀이로 보낸다(중복 결제 막기)
+    const done = (await store.byDraw(body.drawId)).find(o => o.state === 'paid');
+    if (done) {
+      const key = orderKey(c.secret, done.id);
+      return json({ id: done.id, key, url: readingUrl(done.id, key), paid: true });
+    }
     const me = await currentUser(c, db, req);
-    if (plan.needsLogin && !me) return json({ error: '로그인이 필요합니다.' }, 401);
     const test = isTest(c, req, url, me);
-    if (!c.payOn && !test) return json({ error: '결제를 잠시 준비하고 있습니다.' }, 503);
+    if (!c.payOn && !test) return json({ error: '결제를 잠시 준비하고 있어요.' }, 503);
     const order = {
       id: newOrderId(), planId: plan.id, state: 'pending', price: plan.price, userId: me?.id || null, test,
-      createdAt: new Date().toISOString(), data: { question: String(body.question || '').slice(0, 500) },
+      createdAt: new Date().toISOString(), data: { drawId: body.drawId, question: draw.question || '' },
     };
-    await orderStore(db).save(order);
+    await store.save(order);
     const key = orderKey(c.secret, order.id);
-    return json({ id: order.id, key, pay: payParams(c, order, key) }, 201);
+    // 테스트 주문은 결제창 없이 화면이 mockpay 를 부른다
+    return json({ id: order.id, key, url: readingUrl(order.id, key), test, ...(test ? {} : { pay: payParams(c, order, key) }) }, 201);
   }
 
   if (m === 'GET' && p === '/api/order/status') {

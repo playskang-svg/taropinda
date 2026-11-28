@@ -20,6 +20,7 @@ const fromRow = (r) => r && ({
 
 export const orderStore = (db) => ({
   get: async (id) => fromRow(await db.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first()),
+  byDraw: async (drawId) => (await db.prepare("SELECT * FROM orders WHERE json_extract(data, '$.drawId') = ? ORDER BY created_at DESC").bind(drawId).all()).results.map(fromRow),
   byUser: async (uid) => (await db.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC').bind(uid).all()).results.map(fromRow),
   save: (o) => db.prepare(`INSERT INTO orders (id, plan_id, state, price, mul_no, user_id, test, created_at, paid_at, data)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
