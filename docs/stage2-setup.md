@@ -2,7 +2,8 @@
 
 ## 2026-11-28 첫 배포 상태
 - 한 것: 원격 D1 `taroai`(df72c416-…, APAC) + schema.sql, taro.pinda.kr 도메인, `NOTIFY_FROM`·`NOTIFY_TO`(사주와 같은 주소), 비밀값 7개(`SESSION_SECRET`은 새로 만든 무작위 값, `ADMIN_PASSWORD`·`REPORT_TEST_KEY`·`PAYAPP_USER_ID`·`PAYAPP_LINK_KEY`·`PAYAPP_LINK_VAL`·`ANTHROPIC_API_KEY`는 `.dev.vars` 값), `npx wrangler deploy`.
-- 아직: `KAKAO_REST_API_KEY`·`GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`(없어서 로그인은 `/?login=fail`로 돌아감), `PAYAPP_API_KEY`, `DEV_USER_IDS`, `MONOROUTER_KEY`, 아래 ★ 콘솔 작업. `PAYMENT_ENABLED`는 `"0"` 그대로. GitHub 저장소 없음.
+- 같은 날 더 한 것: `KAKAO_REST_API_KEY`·`GOOGLE_CLIENT_ID`(사주 운영 `/api/auth/*/start` 이동 주소에 공개로 실리는 client_id를 그대로 옮김, 비밀값 9개). 그래서 로그인 버튼은 카카오·구글 화면까지 가지만, 돌아오면 `/?login=fail`. 카카오 Redirect URI는 통과, 구글은 아직 `redirect_uri_mismatch`.
+- 아직(사용자가 나중에 하기로 함): `KAKAO_CLIENT_SECRET`·`GOOGLE_CLIENT_SECRET`(Cloudflare 비밀값은 읽을 수 없고 파일에도 없어서 콘솔에서 복사해 `npx wrangler secret put 이름 --name taropinda`. 사주 `.env`의 카카오 키는 운영과 다른 앱이라 쓰면 안 됨), 구글 콘솔 리디렉션 URI, `PAYAPP_API_KEY`, `DEV_USER_IDS`, `MONOROUTER_KEY`, 아래 ★ 콘솔 작업. `PAYMENT_ENABLED`는 `"0"` 그대로. GitHub 저장소 없음.
 
 아래는 처음 쓴 순서다. 운영에 올리는 일은 ASL님이 "배포해"라고 할 때 아래 순서로 한다. ★는 ASL님이 콘솔에서 직접 해야 하는 일이다.
 
