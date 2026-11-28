@@ -19,15 +19,15 @@ export const ROLES = {
 
 // 선생님·가격은 스펙 4장 표
 export const GENRES = [
-  { id: 'today', label: '오늘의 타로', content: 'general', spread: ['today'], teacher: '별이', planId: null },
-  { id: 'yesno', label: '예/아니오', content: 'general', spread: ['answer'], teacher: '별이', planId: null },
-  { id: 'love', label: '연애', content: 'love', spread: ['past', 'present', 'future'], teacher: '루나', planId: 't3' },
-  { id: 'reunion', label: '재회·속마음', content: 'reunion', spread: ['their-heart', 'my-heart', 'obstacle', 'coming', 'advice'], teacher: '하린', planId: 't5' },
-  { id: 'gunghap', label: '궁합', content: 'gunghap', spread: ['me', 'partner', 'bond', 'flow', 'advice'], teacher: '소울', planId: 't5' },
-  { id: 'money', label: '재물', content: 'money', spread: ['money-now', 'leak', 'chance'], teacher: '도윤', planId: 't3' },
-  { id: 'career', label: '직업·이직', content: 'career', spread: ['seat-now', 'if-leave', 'if-stay'], teacher: '서진', planId: 't3' },
-  { id: 'exam', label: '시험·합격', content: 'exam', spread: ['prep', 'variable', 'result'], teacher: '지아', planId: 't3' },
-  { id: 'life', label: '종합(인생 고민)', content: 'life', spread: ['c-present', 'c-cross', 'c-goal', 'c-root', 'c-past', 'c-near', 'c-self', 'c-env', 'c-hope', 'c-outcome'], teacher: '선월', planId: 'celtic' },
+  { id: 'today', label: '오늘의 타로', content: 'general', spread: ['today'], teacher: '별이', teacherId: 'byeori', planId: null },
+  { id: 'yesno', label: '예/아니오', content: 'general', spread: ['answer'], teacher: '별이', teacherId: 'byeori', planId: null },
+  { id: 'love', label: '연애', content: 'love', spread: ['past', 'present', 'future'], teacher: '루나', teacherId: 'luna', planId: 't3' },
+  { id: 'reunion', label: '재회·속마음', content: 'reunion', spread: ['their-heart', 'my-heart', 'obstacle', 'coming', 'advice'], teacher: '하린', teacherId: 'harin', planId: 't5' },
+  { id: 'gunghap', label: '궁합', content: 'gunghap', spread: ['me', 'partner', 'bond', 'flow', 'advice'], teacher: '소울', teacherId: 'soul', planId: 't5' },
+  { id: 'money', label: '재물', content: 'money', spread: ['money-now', 'leak', 'chance'], teacher: '도윤', teacherId: 'doyun', planId: 't3' },
+  { id: 'career', label: '직업·이직', content: 'career', spread: ['seat-now', 'if-leave', 'if-stay'], teacher: '서진', teacherId: 'seojin', planId: 't3' },
+  { id: 'exam', label: '시험·합격', content: 'exam', spread: ['prep', 'variable', 'result'], teacher: '지아', teacherId: 'jia', planId: 't3' },
+  { id: 'life', label: '종합(인생 고민)', content: 'life', spread: ['c-present', 'c-cross', 'c-goal', 'c-root', 'c-past', 'c-near', 'c-self', 'c-env', 'c-hope', 'c-outcome'], teacher: '선월', teacherId: 'seonwol', planId: 'celtic' },
 ];
 
 const BY_ID = new Map(GENRES.map(g => [g.id, g]));
