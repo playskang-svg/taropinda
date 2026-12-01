@@ -28,17 +28,15 @@ body {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 0 12px; padding-top: env(safe-area-inset-top);
 }
-.brand { font-family: var(--serif); font-weight: 600; letter-spacing: .02em; font-size: 17px; white-space: nowrap; }
-.brand small { font-family: var(--sans); font-size: 11px; color: var(--gold); margin-left: 4px; font-weight: 500; }
+/* 이름을 누르면 첫 단계(주제 고르기)로 돌아간다 */
+.brand { font-family: var(--serif); font-weight: 600; letter-spacing: .02em; font-size: 17px; white-space: nowrap; color: var(--ink); text-decoration: none; }
 .ctrls { display: flex; gap: 6px; align-items: center; min-width: 0; }
-.ctrls select, .icon {
+.icon {
   height: 34px; border-radius: 17px; border: 1px solid var(--line);
   background: rgba(255, 255, 255, .06); color: var(--ink); font: 500 13px var(--sans);
 }
-.ctrls select { padding: 0 10px; max-width: 132px; appearance: none; -webkit-appearance: none; }
-.ctrls select option { color: #111; }
 .icon { width: 34px; padding: 0; font-size: 16px; cursor: pointer; }
-.icon:focus-visible, .ctrls select:focus-visible, .cta:focus-visible, .card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.icon:focus-visible, .brand:focus-visible, .cta:focus-visible, .card:focus-visible, .chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* 빛 입자 */
 .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
@@ -56,11 +54,22 @@ body {
 /* 무대 */
 .ritual { position: fixed; inset: 0; z-index: 10; touch-action: manipulation; }
 .msg {
-  position: absolute; left: 16px; right: 16px; text-align: center;
+  position: absolute; left: 16px; right: 16px; margin: 0; text-align: center;
   font-family: var(--serif); font-size: clamp(16px, 4.4vw, 20px); line-height: 1.5; color: var(--ink);
   text-shadow: 0 2px 14px rgba(0, 0, 0, .5); transition: opacity .4s; pointer-events: none;
 }
 .msg em { font-style: normal; color: var(--gold); }
+.msg[hidden] { display: none; }
+.msg .guide { display: block; }
+/* 안내 윗줄: 고른 주제 · 적은 고민. 고르는 동안은 한 줄, 섞는 동안은 세 줄까지 크게 */
+.msg .focus {
+  display: block; font: 500 13px/1.6 var(--sans); color: var(--gold);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ritual.shuffling .msg .focus {
+  white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  font-size: 15px; margin-bottom: 8px; overflow-wrap: anywhere;
+}
 .cta {
   position: absolute; left: 50%; transform: translateX(-50%);
   min-width: 180px; height: 52px; padding: 0 28px; border-radius: 26px; cursor: pointer;
@@ -71,6 +80,7 @@ body {
 }
 .cta:active { transform: translateX(-50%) scale(.97); }
 .cta[hidden] { display: block; opacity: 0; pointer-events: none; }
+.cta[aria-disabled="true"] { opacity: .45; box-shadow: none; }
 
 /* 배열 자리 */
 .slot {
@@ -167,21 +177,33 @@ body {
   .card { transition-duration: .15s; }
   .card.major.flipped::after { animation-duration: .4s; }
 }
-@media (max-width: 370px) {
-  .brand small { display: none; }
-  .ctrls select { max-width: 112px; padding: 0 8px; font-size: 12px; }
-}
 
-/* 질문 칸(섞기 전에만) */
+/* 첫 단계 판(섞기 전에만): 주제 9개 + 고민 칸. 카드 더미 아래, 섞기 버튼 위에 놓인다 */
+.intake {
+  position: absolute; left: 50%; transform: translateX(-50%); z-index: 20;
+  width: min(420px, calc(100% - 2 * max(16px, env(safe-area-inset-left), env(safe-area-inset-right))));
+  display: grid; gap: 8px;
+}
+.intake[hidden] { display: none; }
+.in-title { margin: 0; text-align: center; font: 600 clamp(17px, 4.8vw, 20px)/1.4 var(--serif); color: var(--ink); text-shadow: 0 2px 14px rgba(0, 0, 0, .5); }
+.chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.chip {
+  min-width: 0; min-height: 48px; padding: 4px 4px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: var(--ink);
+  font: 500 14px/1.25 var(--sans); word-break: keep-all; transition: opacity .2s;
+}
+.chip small { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-soft); }
+.chip[aria-checked="true"] { border-color: var(--gold); background: rgba(230, 196, 122, .16); color: var(--gold); font-weight: 700; }
+.chip[aria-checked="true"] small { color: var(--gold); }
+.in-hint { margin: 0; min-height: 1.5em; text-align: center; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.in-hint.warn { color: var(--gold); font-weight: 700; }
 .ask {
-  position: absolute; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 32px)); height: 60px;
-  resize: none; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line);
+  width: 100%; height: 60px; resize: none; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line);
   background: rgba(255, 255, 255, .07); color: var(--ink); font: 16px/1.45 var(--sans);
-  user-select: text; -webkit-user-select: text; z-index: 20;
+  user-select: text; -webkit-user-select: text;
 }
 .ask::placeholder { color: var(--ink-soft); }
 .ask:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.ask[hidden] { display: none; }
 
 /* 무료 풀이 결과 판: 다 뒤집은 뒤 아래에서 올라온다 */
 .result {
@@ -196,6 +218,7 @@ body {
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 .result > * { max-width: 560px; margin-left: auto; margin-right: auto; }
 .r-title { font: 600 18px var(--serif); color: var(--gold); margin: 0 auto 8px; }
+.r-q { margin: 0 auto 10px; padding: 8px 12px; border-left: 3px solid var(--gold); border-radius: 6px; background: rgba(255, 255, 255, .05); font-size: 14px; line-height: 1.55; color: var(--ink-soft); overflow-wrap: anywhere; }
 .r-sum { font: 500 16px/1.6 var(--serif); margin: 0 auto 14px; }
 .r-lean { margin: 0 auto 10px; line-height: 1.6; }
 .r-lean b { color: var(--gold); margin-right: 4px; }

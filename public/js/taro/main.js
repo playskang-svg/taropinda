@@ -1,6 +1,6 @@
-// 진입점: 상단 조작(장르·소리)과 의식 화면을 연결한다.
+// 진입점: 상단 조작(소리)과 의식 화면을 연결한다. 주제는 의식 화면 첫 단계에서 고른다.
 import { mountRitual } from './ritual-view.js';
-import { GENRES, genreById } from './genres.js';
+import { genreById } from './genres.js';
 import { httpApi } from './api.js';
 import { createSound } from './sound.js';
 
@@ -8,12 +8,8 @@ const sound = createSound();
 window.__taroSound = sound;
 const root = document.getElementById('ritual');
 const DECK = 'night-gold'; // 2026-11-26 사용자 선택(시안 1 밤하늘 금박), 78장 전부 그림 있음
-const genreSel = document.getElementById('genreSel');
-// 선생님 페이지에서 오면 ?genre= 로 장르를, ?q= 로 질문을 미리 채운다(질문은 첫 화면에만)
+// 선생님 페이지에서 오면 ?genre= 로 주제를, ?q= 로 고민을 미리 채운다. 그냥 들어오면 주제를 직접 골라야 한다
 const qs = new URLSearchParams(location.search);
-const startGenre = genreById(qs.get('genre')) ? qs.get('genre') : 'love';
-let startQ = qs.get('q') || '';
-genreSel.innerHTML = GENRES.map(g => `<option value="${g.id}"${g.id === startGenre ? ' selected' : ''}>${g.label}</option>`).join('');
 const soundBtn = document.getElementById('soundBtn');
 
 const paintSound = () => {
@@ -29,18 +25,10 @@ soundBtn.addEventListener('click', () => {
 });
 paintSound();
 
-let view;
 // 운영자면 결과 판에 상세 풀이 미리보기 링크가 붙는다
 let isOwner = false;
 httpApi.owner().then(v => { isOwner = v; });
-const mount = () => {
-  view?.destroy();
-  sound.fadeOut(600);
-  view = mountRitual(root, { genre: genreById(genreSel.value), deck: DECK, sound, owner: () => isOwner, question: startQ });
-  startQ = '';
-};
-genreSel.addEventListener('change', mount);
-mount();
+const view = mountRitual(root, { genre: genreById(qs.get('genre')) || null, deck: DECK, sound, owner: () => isOwner, question: qs.get('q') || '' });
 
 // 반짝이는 빛 입자
 const sky = document.querySelector('.sky');

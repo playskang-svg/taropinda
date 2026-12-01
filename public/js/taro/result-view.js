@@ -4,7 +4,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<':
 const won = n => `${Number(n).toLocaleString('ko-KR')}원`;
 const LEAN = { yes: '예 쪽으로 기울어요', no: '아니오 쪽으로 기울어요', wait: '조금 더 지켜보세요' };
 
-export function resultHtml({ reading, genre, plan, owner, drawId }) {
+export function resultHtml({ reading, genre, plan, owner, drawId, question = '' }) {
   const again = '<button type="button" class="again">다시 뽑기</button>';
   if (!reading) return `<div class="r-empty"><p>풀이는 잠시 뒤 다시 열어 주세요.</p>${again}</div>`;
   const cards = reading.cards.map(c => `<li class="r-card">
@@ -17,8 +17,10 @@ export function resultHtml({ reading, genre, plan, owner, drawId }) {
   <button type="button" class="paid" data-order="${esc(drawId)}">${esc(genre.teacher)} 선생님 상세 풀이 열기 ${won(plan.price)}</button>
   <p class="r-note" data-pay-msg role="status"></p>` : '';
   const preview = owner && drawId ? `<a class="r-preview" href="/reading/${encodeURIComponent(drawId)}/preview" target="_blank" rel="noopener">상세 풀이 미리보기(운영자)</a>` : '';
+  // 적은 고민을 풀이 위에 다시 보여 준다
+  const q = String(question).trim();
   return `<h2 class="r-title">${esc(genre.label)} 풀이</h2>
-${yesno}<p class="r-sum">${esc(reading.summary)}</p>
+${q ? `<p class="r-q">${esc(q)}</p>` : ''}${yesno}<p class="r-sum">${esc(reading.summary)}</p>
 <ol class="r-cards">${cards}</ol>
 ${paid}${preview}${again}`;
 }

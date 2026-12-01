@@ -1,8 +1,8 @@
-// 의식 화면: 섞기 → 부채꼴 펼치기 → N장 고르기 → 한 장씩 뒤집기.
-// 상태는 ritual-state, 배치는 fan, 소리는 sound가 맡고 여기서는 DOM만 다룬다.
+// 의식 화면: 주제·고민 넣기 → 섞기 → 부채꼴 펼치기 → N장 고르기 → 한 장씩 뒤집기.
+// 상태는 ritual-state, 배치는 fan, 소리는 sound, 글자는 ritual-msg 가 맡고 여기서는 DOM만 다룬다.
 // 섞기는 서버(api.start)가 정하고, 다 고르면 api.picks 로 무료 풀이를 받는다. 서버가 안 되면 로컬로 섞는다.
 import { cardById } from './cards.js';
-import { ROLES } from './genres.js';
+import { GENRES, ROLES, genreById } from './genres.js';
 import { httpApi } from './api.js';
 import { resultHtml } from './result-view.js';
 import { payFor } from './pay-client.js';
@@ -11,40 +11,35 @@ import { createRitual, reduce, pickedCards } from './ritual-state.js';
 import { cardSize, fanLayout, slotLayout, timings } from './fan.js';
 import { createSound } from './sound.js';
 import { settled, clickAfterDrag } from './guards.js';
+import { MSG, focusText, chipParts, teacherHint, ASK_EXAMPLES } from './ritual-msg.js';
 
 const BAR_H = 52;
-const MSG = {
-  idle: () => '마음속으로 질문을 한 번 더 떠올려 주세요.',
-  shuffling: () => '카드를 섞고 있어요…',
-  picking: s => `끌리는 카드를 <em>${s.need}장</em> 고르세요 (${s.picked.length}/${s.need})`,
-  reveal: () => '한 장씩 뒤집어 보세요',
-  done: () => '카드가 모두 열렸어요',
-};
+const ASK_HINT = '고민을 적어 주세요 · 비워도 돼요';
 
 const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
 const deckUrl = (deck, id) => `proto/decks/${deck}/${id}.webp`;
 
-export function mountRitual(root, { genre, deck = 'night-gold', sound = createSound(), api = httpApi, owner = false, question = '' } = {}) {
-  const positions = genre.spread.map(r => ROLES[r].label);
-  const need = positions.length;
+// genre 가 null 이면 첫 단계에서 주제를 골라야 섞을 수 있다
+export function mountRitual(root, { genre = null, deck = 'night-gold', sound = createSound(), api = httpApi, owner = false, question = '' } = {}) {
+  let positions = [], need = 0, slots = [];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const T = timings(reduced);
   const portrait = () => root.clientWidth < root.clientHeight;
   let state, offset = 0, timers = [];
   let drawId = null, plan = null, serverP = null, readingP = null, gen = 0;
+  // 섞을 때 보낸 고민(결과까지 그대로 보여 준다), 첫 단계에서 잡은 카드 더미 자리
+  let asked = '', deckCy = 0, deckS = 1;
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
   root.innerHTML = '';
   root.style.setProperty('--flip', `${T.flip}ms`);
+  // 안내: 윗줄은 주제·고민(사용자 글자라 textContent), 아랫줄은 단계 안내
   const msg = el('p', 'msg');
   msg.setAttribute('aria-live', 'polite');
+  const focus = el('span', 'focus'), guide = el('span', 'guide');
+  msg.append(focus, guide);
   const cta = el('button', 'cta');
   cta.type = 'button';
-  const slots = positions.map(() => {
-    const s = el('div', 'slot');
-    s.append(el('span', 'slot-label'));
-    return s;
-  });
 
   const cards = Array.from({ length: 78 }, (_, i) => {
     const c = el('button', 'card');
@@ -62,15 +57,56 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
     c.append(inner);
     return c;
   });
+  // 첫 단계 판: 주제 9개(하나를 꼭 고름) + 고민 칸(비워도 됨)
+  const intake = el('div', 'intake');
+  const title = el('h1', 'in-title');
+  title.textContent = '무엇이 궁금하세요?';
+  const chipBox = el('div', 'chips');
+  chipBox.setAttribute('role', 'radiogroup');
+  chipBox.setAttribute('aria-label', '풀이 주제');
+  const chips = GENRES.map(g => {
+    const b = el('button', 'chip');
+    b.type = 'button';
+    b.dataset.g = g.id;
+    b.setAttribute('role', 'radio');
+    const { name, note } = chipParts(g);
+    const small = el('small', '');
+    small.textContent = note;
+    b.append(name, small);
+    return b;
+  });
+  chipBox.append(...chips);
+  const hint = el('p', 'in-hint');
+  hint.setAttribute('aria-live', 'polite');
   const ask = el('textarea', 'ask');
   ask.maxLength = 500;
   ask.rows = 2;
-  ask.placeholder = '마음속 질문을 적어 주세요 · 비워도 돼요';
-  ask.setAttribute('aria-label', '질문(비워도 돼요)');
+  ask.setAttribute('aria-label', '고민(비워도 돼요)');
   ask.value = [...String(question)].slice(0, 500).join('');
+  intake.append(title, chipBox, hint, ask);
   const panel = el('section', 'result');
   panel.setAttribute('aria-live', 'polite');
-  root.append(...slots, ...cards, msg, ask, cta, panel);
+  root.append(...cards, msg, intake, cta, panel);
+
+  // 주제를 고르면 그 주제의 배열 자리로 바꾸고 첫 단계로 돌아간다(고민 칸은 그대로)
+  function setGenre(g) {
+    genre = g;
+    positions = g ? g.spread.map(r => ROLES[r].label) : [];
+    need = positions.length;
+    slots.forEach(s => s.remove());
+    slots = positions.map(() => {
+      const s = el('div', 'slot');
+      s.append(el('span', 'slot-label'));
+      return s;
+    });
+    root.prepend(...slots);
+    chips.forEach(c => c.setAttribute('aria-checked', String(c.dataset.g === g?.id)));
+    hint.textContent = teacherHint(g);
+    hint.classList.remove('warn');
+    ask.placeholder = g ? ASK_EXAMPLES[g.id] : ASK_HINT;
+    cta.setAttribute('aria-disabled', String(!g));
+    reset();
+  }
 
   function setDeck(d) {
     deck = d;
@@ -108,10 +144,13 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
 
   function render() {
     const still = root.classList.contains('dragging');
+    const idle = state.phase === 'idle';
     root.className = `ritual ${state.phase}${still ? ' dragging' : ''}`;
-    msg.innerHTML = MSG[state.phase](state);
-    cta.hidden = !(state.phase === 'idle' || (state.phase === 'done' && panel.hidden));
-    ask.hidden = state.phase !== 'idle';
+    focus.textContent = focusText(genre, asked);
+    guide.innerHTML = MSG[state.phase](state);
+    msg.hidden = idle;
+    intake.hidden = !idle;
+    cta.hidden = !(idle || (state.phase === 'done' && panel.hidden));
     layout();
   }
 
@@ -129,14 +168,22 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
     cards.forEach(c => { c.style.width = `${w}px`; c.style.height = `${h}px`; });
 
     if (state.phase === 'idle' || state.phase === 'shuffling') {
-      const cy = vh * 0.52;
+      // 첫 단계: 카드 더미 · 주제와 고민 판 · 섞기 버튼을 한 줄로 쌓아 가운데 둔다. 화면이 낮으면 더미를 줄인다.
+      // 섞는 동안은 더미가 튀지 않게 첫 단계에서 잡은 자리를 그대로 쓴다(riffle 이 --x/--y 를 바로 읽는다).
+      if (state.phase === 'idle') {
+        const GAP = 14, CTA_H = 52, ih = intake.offsetHeight;
+        const rest = ih + GAP * 2 + CTA_H, room = vh - BAR_H - 16;
+        deckS = Math.max(0.4, Math.min(1, (room - rest) / h));
+        const top = Math.max(BAR_H + 8, (vh - (h * deckS + rest)) / 2);
+        deckCy = top + (h * deckS) / 2;
+        intake.style.top = `${top + h * deckS + GAP}px`;
+        cta.style.top = `${top + h * deckS + GAP + ih + GAP}px`;
+      }
       cards.forEach((c, i) => {
         c.classList.remove('off');
-        place(c, vw / 2, cy - i * 0.25, ((i * 37) % 7) - 3, 1, w, h);
+        place(c, vw / 2, deckCy - i * 0.25 * deckS, ((i * 37) % 7) - 3, deckS, w, h);
       });
-      msg.style.top = `${cy - h / 2 - 96}px`;
-      ask.style.top = `${cy + h / 2 + 22}px`;
-      cta.style.top = `${cy + h / 2 + 96}px`;
+      msg.style.top = `${deckCy + (h * deckS) / 2 + 40}px`;
       slots.forEach(s => { s.style.opacity = '0'; s.style.visibility = 'hidden'; });
       return;
     }
@@ -159,7 +206,8 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
     msg.style.top = `${BAR_H + 10}px`;
     cta.style.top = `${vh - 76}px`;
 
-    const top = BAR_H + 58;
+    // 안내가 두 줄(주제·고민 + 단계 안내)이라 그 아래부터 자리를 놓는다
+    const top = BAR_H + 10 + msg.offsetHeight + 12;
     const { w: sw, h: sh, centers } = slotLayout({ need, viewW: vw, top, bottom });
     slots.forEach((s, i) => {
       const c = centers[i];
@@ -232,10 +280,17 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
   }
 
   function startRitual() {
+    if (!genre) {
+      // 주제를 안 고르고 누르면 안내를 눈에 띄게 한다
+      hint.classList.add('warn');
+      return chips[0].focus();
+    }
     if (!dispatch({ type: 'shuffle' })) return;
     const my = gen;
+    asked = ask.value.trim();
+    ask.blur();
     // 서버가 정한 순서로 바꿔 끼운다. 실패하면 처음 만든 로컬 순서를 그대로 쓴다
-    serverP = api.start(genre.id, ask.value.trim()).then(d => {
+    serverP = api.start(genre.id, asked).then(d => {
       if (my !== gen || state.phase !== 'shuffling') return;
       drawId = d.id; plan = d.plan || null;
       state = { ...state, draw: { order: d.order } };
@@ -309,7 +364,7 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
         const my = gen;
         later(() => readingP.then(reading => {
           if (my !== gen) return;
-          panel.innerHTML = resultHtml({ reading, genre, plan, owner: typeof owner === 'function' ? owner() : owner, drawId });
+          panel.innerHTML = resultHtml({ reading, genre, plan, owner: typeof owner === 'function' ? owner() : owner, drawId, question: asked });
           panel.hidden = false;
           render();
           panel.scrollTop = 0;
@@ -322,9 +377,11 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
   const onClick = e => {
     if (e.target.closest('.cta')) return state.phase === 'done' ? reset() : startRitual();
     if (e.target.closest('.again')) return reset();
+    const chip = e.target.closest('.chip');
+    if (chip) return setGenre(genreById(chip.dataset.g));
     const pay = e.target.closest('.paid[data-order]');
     if (pay) return startPayment(pay);
-    if (e.target.closest('.result, .ask')) return;
+    if (e.target.closest('.result, .intake')) return;
     const c = e.target.closest('.card');
     if (c) onCardClick(c);
   };
@@ -340,7 +397,7 @@ export function mountRitual(root, { genre, deck = 'night-gold', sound = createSo
 
   // 첫 배치는 애니메이션 없이 제자리에 둔다
   root.classList.add('dragging');
-  reset();
+  setGenre(genre);
   setDeck(deck);
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('dragging')));
 

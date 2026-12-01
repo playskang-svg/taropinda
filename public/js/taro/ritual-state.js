@@ -1,4 +1,5 @@
 // 의식 화면 상태: idle → shuffling → picking → reveal → done
+// need 는 고른 주제의 카드 장 수. 주제를 고르기 전(0)에는 섞지 않는다.
 // reduce는 순수 함수. 순서에 맞지 않는 액션은 같은 객체를 그대로 돌려준다.
 
 export function createRitual({ need, draw }) {
@@ -8,7 +9,7 @@ export function createRitual({ need, draw }) {
 export function reduce(s, a) {
   switch (a.type) {
     case 'shuffle':
-      return s.phase === 'idle' ? { ...s, phase: 'shuffling' } : s;
+      return s.phase === 'idle' && s.need > 0 ? { ...s, phase: 'shuffling' } : s;
     case 'spread':
       return s.phase === 'shuffling' ? { ...s, phase: 'picking' } : s;
     case 'pick': {

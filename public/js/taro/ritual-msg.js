@@ -1,0 +1,40 @@
+// 의식 화면 글자(순수 함수). 고른 주제와 적은 고민을 섞기부터 결과까지 계속 떠올리게 한다.
+
+// 섞기부터의 안내. 주제·고민 고르기(idle)는 의식 화면의 첫 단계 판이 맡는다.
+export const MSG = {
+  idle: () => '',
+  shuffling: () => '고민을 떠올리는 동안 카드를 섞을게요…',
+  picking: s => `고민을 떠올리며 <em>${s.need}장</em>을 고르세요 (${s.picked.length}/${s.need})`,
+  reveal: () => '한 장씩 뒤집어 보세요',
+  done: () => '카드가 모두 열렸어요',
+};
+
+// 안내 위 한 줄: "연애 · 적은 고민". 고민은 사용자 글자라 화면에는 textContent 로만 넣는다.
+export function focusText(genre, question) {
+  if (!genre) return '';
+  const q = String(question ?? '').replace(/\s+/g, ' ').trim();
+  return q ? `${genre.label} · ${q}` : genre.label;
+}
+
+// 주제 버튼: "종합(인생 고민)" 은 이름 "종합" + 작은 줄 "인생 고민 · 10장"
+export function chipParts(genre) {
+  const [name, extra] = genre.label.split(/[()]/);
+  const count = `${genre.spread.length}장`;
+  return { name, note: extra ? `${extra} · ${count}` : count };
+}
+
+export const teacherHint = genre =>
+  genre ? `${genre.teacher} 선생님이 카드 ${genre.spread.length}장으로 봐 드려요` : '주제를 하나 골라 주세요';
+
+// 고민 칸 예시(주제를 고르면 바뀐다)
+export const ASK_EXAMPLES = {
+  today: '예: 오늘 하루 무엇을 조심하면 좋을까요?',
+  yesno: '예: 이번 제안을 받아들여도 될까요?',
+  love: '예: 그 사람은 저를 어떻게 생각할까요?',
+  reunion: '예: 헤어진 그 사람에게 다시 연락이 올까요?',
+  gunghap: '예: 우리 두 사람은 오래 잘 맞을까요?',
+  money: '예: 올해 돈이 모이려면 무엇을 바꿔야 할까요?',
+  career: '예: 지금 회사를 옮기는 게 맞을까요?',
+  exam: '예: 이번 시험에 붙을 수 있을까요?',
+  life: '예: 앞으로 어떤 길로 가야 할지 모르겠어요, 어떻게 할까요?',
+};

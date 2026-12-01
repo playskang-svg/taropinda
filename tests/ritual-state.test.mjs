@@ -52,3 +52,8 @@ test('pickedCards는 draw 순서의 카드', () => {
   assert.deepEqual(pc[0], { slot: 0, ...r0.draw.order[5] });
   assert.equal(pc[2].id, r0.draw.order[40].id);
 });
+
+test('주제를 고르기 전(장 수 0)에는 섞지 않는다', () => {
+  const s = createRitual({ need: 0, draw: makeDraw(seeded(1)) });
+  assert.equal(reduce(s, { type: 'shuffle' }), s);
+});

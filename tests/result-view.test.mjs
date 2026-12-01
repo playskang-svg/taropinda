@@ -64,3 +64,12 @@ test('풀이가 없으면 다시 열어 달라는 안내', () => {
   assert.match(h, /풀이는 잠시 뒤 다시 열어 주세요/);
   assert.match(h, /class="again"/);
 });
+
+test('적은 고민을 결과 맨 위에 다시 보여 준다(이스케이프, 비우면 없음)', () => {
+  const base = { reading, genre: genreById('love'), plan: null, owner: false, drawId: 'D1' };
+  const h = resultHtml({ ...base, question: '그 사람이 <b>다시</b> 연락할까요?' });
+  assert.match(h, /<p class="r-q">그 사람이 &lt;b&gt;다시&lt;\/b&gt; 연락할까요\?<\/p>/);
+  assert.ok(h.indexOf('r-q') < h.indexOf('r-sum'));
+  assert.doesNotMatch(resultHtml(base), /r-q/);
+  assert.doesNotMatch(resultHtml({ ...base, question: '   ' }), /r-q/);
+});
