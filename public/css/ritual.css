@@ -235,6 +235,7 @@ body {
 .r-title { font: 600 18px var(--serif); color: var(--gold); margin: 0 auto 8px; }
 .r-q { margin: 0 auto 10px; padding: 8px 12px; border-left: 3px solid var(--gold); border-radius: 6px; background: rgba(255, 255, 255, .05); font-size: 14px; line-height: 1.55; color: var(--ink-soft); overflow-wrap: anywhere; }
 .r-sum { font: 500 16px/1.6 var(--serif); margin: 0 auto 14px; }
+.r-soft { margin: 0 auto 6px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 .r-lean { margin: 0 auto 10px; line-height: 1.6; }
 .r-lean b { color: var(--gold); margin-right: 4px; }
 .r-cards { list-style: none; padding: 0; margin: 0 auto; display: grid; gap: 10px; }

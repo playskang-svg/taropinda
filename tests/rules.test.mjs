@@ -58,3 +58,11 @@ test('선생님마다 맺음 한 줄이 있고 말투 검사 통과', () => {
     assert.deepEqual(checkText(CLOSING[g.teacher]), [], g.teacher);
   }
 });
+
+
+test('고민 첫 문장·돌봄·예/아니오 안내 문장도 말투 검사 통과', async () => {
+  const { WORRY_LEAD, FORK_FRAME, CARE, NOT_YESNO } = await import('../src/reading/frames.js');
+  const fork = `${WORRY_LEAD} ${FORK_FRAME('바보', false, '펜타클 10', true)}`;
+  assert.equal(fork, '적어 주신 고민부터 보면 떠나는 쪽에는 바보 카드가, 남는 쪽에는 역방향 펜타클 10 카드가 나왔어요.');
+  for (const t of [fork, CARE, NOT_YESNO, `${WORRY_LEAD} ${ROLE_FRAME.future('완드 7 카드', false)}`]) assert.deepEqual(checkText(t), [], t);
+});

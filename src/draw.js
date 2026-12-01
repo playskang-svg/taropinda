@@ -91,13 +91,13 @@ export async function handleDraw(req, url, c, env, { lib = CARD_LIB, fetchFn = f
     // 동시에 두 번 와도 먼저 들어간 하나만 남게 picks IS NULL 조건으로 쓴다
     const r = await db.prepare('UPDATE draws SET picks = ? WHERE id = ? AND picks IS NULL').bind(JSON.stringify(picks), d.id).run();
     if (!r.meta.changes) return json({ error: 'already picked' }, 409);
-    return json({ reading: freeReading(lib, { genre: d.genre, picks }) });
+    return json({ reading: freeReading(lib, { genre: d.genre, picks, question: d.question }) });
   }
 
   if (m === 'GET' && (hit = p.match(new RegExp(`^/api/draw/${DRAW_ID}$`)))) {
     const d = await load(db, hit[1]);
     if (!d) return json({ error: 'not found' }, 404);
-    return json({ genre: d.genre, picks: d.picks, reading: d.picks ? freeReading(lib, { genre: d.genre, picks: d.picks }) : null });
+    return json({ genre: d.genre, picks: d.picks, reading: d.picks ? freeReading(lib, { genre: d.genre, picks: d.picks, question: d.question }) : null });
   }
 
   if (m === 'GET' && (hit = p.match(new RegExp(`^/reading/${DRAW_ID}/preview$`)))) {

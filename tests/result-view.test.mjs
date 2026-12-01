@@ -73,3 +73,21 @@ test('적은 고민을 결과 맨 위에 다시 보여 준다(이스케이프, �
   assert.doesNotMatch(resultHtml(base), /r-q/);
   assert.doesNotMatch(resultHtml({ ...base, question: '   ' }), /r-q/);
 });
+
+
+test('예/아니오: 답하기 어려운 물음 안내는 기울기보다 먼저, 이스케이프해서 보인다', () => {
+  const yesno = { lean: 'yes', line: '밝은 기운이 따라요.', note: '기울기는 <b>가볍게</b>만 봐 주세요.' };
+  const h = resultHtml({ reading: { ...reading, cards: reading.cards.slice(0, 1), yesno }, genre: genreById('yesno'), plan: null, owner: false, drawId: 'D1' });
+  assert.match(h, /<p class="r-soft">기울기는 &lt;b&gt;가볍게&lt;\/b&gt;만 봐 주세요\.<\/p>/);
+  assert.ok(h.indexOf('r-soft') < h.indexOf('r-lean'));
+  const plain = resultHtml({ reading: { ...reading, cards: reading.cards.slice(0, 1), yesno: { lean: 'yes', line: '밝은 기운이 따라요.' } }, genre: genreById('yesno'), plan: null, owner: false, drawId: 'D1' });
+  assert.doesNotMatch(plain, /r-soft/);
+});
+
+test('위기 표현으로 돌봄 문장을 보일 때는 유료 풀이를 권하지 않는다', () => {
+  const base = { genre: genreById('love'), plan: { id: 't3', price: 9900 }, owner: false, drawId: 'D1' };
+  const h = resultHtml({ ...base, reading: { ...reading, care: true } });
+  assert.doesNotMatch(h, /class="paid"/);
+  assert.doesNotMatch(h, /r-lock/);
+  assert.match(resultHtml({ ...base, reading }), /class="paid"/);
+});

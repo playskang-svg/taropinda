@@ -11,9 +11,11 @@ export function resultHtml({ reading, genre, plan, owner, drawId, question = '' 
   <div class="r-head"><b>${esc(c.ko)}</b><span class="${c.reversed ? 'rev' : ''}">${esc(c.roleLabel)} · ${c.reversed ? '역방향' : '정방향'}</span></div>
   <ul class="r-kw">${c.keywords.map(k => `<li>${esc(k)}</li>`).join('')}</ul>
   <p>${esc(c.line)}</p></li>`).join('');
-  const yesno = reading.yesno ? `<p class="r-lean r-${esc(reading.yesno.lean)}"><b>${LEAN[reading.yesno.lean] || ''}</b> ${esc(reading.yesno.line)}</p>` : '';
-  // 유료 장르: 선생님 목차는 보이고 본문은 흐리게 가린 미리보기 + 결제 버튼(서버 뽑기 id 가 있을 때만)
-  const paid = plan && drawId ? `<div class="r-lock" aria-hidden="true"><ol>${paidTitles(genre).map(t => `<li><b>${esc(t)}</b><span>카드와 질문에 맞춘 ${esc(genre.teacher)} 선생님의 자세한 풀이가 이어져요.</span></li>`).join('')}</ol></div>
+  // 예·아니오로 답하기 어려운 물음이면 기울기 앞에 가볍게 보라는 안내(note)가 온다
+  const yesno = reading.yesno ? `${reading.yesno.note ? `<p class="r-soft">${esc(reading.yesno.note)}</p>` : ''}<p class="r-lean r-${esc(reading.yesno.lean)}"><b>${LEAN[reading.yesno.lean] || ''}</b> ${esc(reading.yesno.line)}</p>` : '';
+  // 유료 장르: 선생님 목차는 보이고 본문은 흐리게 가린 미리보기 + 결제 버튼(서버 뽑기 id 가 있을 때만).
+  // 위기 표현으로 돌봄 문장을 보일 때(reading.care)는 유료 풀이를 권하지 않는다
+  const paid = plan && drawId && !reading.care ? `<div class="r-lock" aria-hidden="true"><ol>${paidTitles(genre).map(t => `<li><b>${esc(t)}</b><span>카드와 질문에 맞춘 ${esc(genre.teacher)} 선생님의 자세한 풀이가 이어져요.</span></li>`).join('')}</ol></div>
   <button type="button" class="paid" data-order="${esc(drawId)}">${esc(genre.teacher)} 선생님 상세 풀이 열기 ${won(plan.price)}</button>
   <p class="r-note" data-pay-msg role="status"></p>` : '';
   const preview = owner && drawId ? `<a class="r-preview" href="/reading/${encodeURIComponent(drawId)}/preview" target="_blank" rel="noopener">상세 풀이 미리보기(운영자)</a>` : '';

@@ -139,3 +139,23 @@ test('뽑기 응답에 상품 정보(유료 장르만)', async () => {
   const today = await (await post('/api/draw', { genre: 'today' })).json();
   assert.equal(today.plan, null);
 });
+
+
+test('고민을 적으면 무료 풀이 첫 문장이 고민을 가리키고, 다시 열어도 같은 글이다', async () => {
+  const { post, call } = setup();
+  const d = await (await post('/api/draw', { genre: 'love', question: '<script>alert(1)</script> 그 사람이 다시 연락할까요?' })).json();
+  // 죽음 카드는 첫 문장에 쓰지 않으므로 빼고 고른다(순서가 무작위라 가끔 걸린다)
+  const picks = d.order.map((c, i) => (c.id === 'm13-death' ? -1 : i)).filter(i => i >= 0).slice(0, 3);
+  const { reading } = await (await post(`/api/draw/${d.id}/picks`, { picks })).json();
+  assert.match(reading.summary, /^적어 주신 고민부터 보면 앞으로 다가올 흐름에는 /);
+  assert.ok(!reading.summary.includes('<'));
+  const again = await (await call(`/api/draw/${d.id}`)).json();
+  assert.equal(again.reading.summary, reading.summary);
+});
+
+test('고민을 적지 않으면 무료 풀이는 예전과 같다', async () => {
+  const { post } = setup();
+  const d = await (await post('/api/draw', { genre: 'love' })).json();
+  const { reading } = await (await post(`/api/draw/${d.id}/picks`, { picks: [1, 2, 3] })).json();
+  assert.doesNotMatch(reading.summary, /적어 주신 고민/);
+});
