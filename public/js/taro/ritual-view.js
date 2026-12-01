@@ -11,7 +11,8 @@ import { createRitual, reduce, pickedCards } from './ritual-state.js';
 import { cardSize, fanLayout, slotLayout, timings } from './fan.js';
 import { createSound } from './sound.js';
 import { settled, clickAfterDrag } from './guards.js';
-import { MSG, focusText, chipParts, teacherHint, PICK_FIRST, ASK_EXAMPLES } from './ritual-msg.js';
+import { MSG, focusText, chipParts, teacherHint, teacherHintParts, PICK_FIRST, ASK_EXAMPLES, teacherFace, teacherHello, faceAlt, HELLO_PLAY, HELLO_STOP } from './ritual-msg.js';
+import { createHello } from './hello-player.js';
 
 const BAR_H = 52;
 const ASK_HINT = '고민을 적어 주세요 · 비워도 돼요';
@@ -20,7 +21,7 @@ const el = (tag, cls) => Object.assign(document.createElement(tag), { className:
 const deckUrl = (deck, id) => `proto/decks/${deck}/${id}.webp`;
 
 // genre 가 null 이면 첫 단계에서 주제를 골라야 섞을 수 있다
-export function mountRitual(root, { genre = null, deck = 'night-gold', sound = createSound(), api = httpApi, owner = false, question = '' } = {}) {
+export function mountRitual(root, { genre = null, deck = 'night-gold', sound = createSound(), api = httpApi, owner = false, question = '', hello = createHello() } = {}) {
   let positions = [], need = 0, slots = [];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const T = timings(reduced);
@@ -76,14 +77,25 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     return b;
   });
   chipBox.append(...chips);
+  // 선생님 줄: 주제를 고르면 그 주제 선생님의 얼굴과 인사 듣기 버튼이 나온다. 음성은 눌러야만 나온다
+  const who = el('div', 'in-who');
+  const face = el('img', 'in-face');
+  face.width = 44;
+  face.height = 44;
+  face.decoding = 'async';
+  // 그림을 못 받으면 빈 틀이나 글자 대신 그냥 숨긴다
+  face.addEventListener('error', () => { face.hidden = true; });
   const hint = el('p', 'in-hint');
   hint.setAttribute('aria-live', 'polite');
+  const helloBtn = el('button', 'in-hello');
+  helloBtn.type = 'button';
+  who.append(face, hint, helloBtn);
   const ask = el('textarea', 'ask');
   ask.maxLength = 500;
   ask.rows = 2;
   ask.setAttribute('aria-label', '고민(비워도 돼요)');
   ask.value = [...String(question)].slice(0, 500).join('');
-  intake.append(title, chipBox, hint, ask);
+  intake.append(title, chipBox, who, ask);
   const panel = el('section', 'result');
   panel.setAttribute('aria-live', 'polite');
   root.append(...cards, msg, intake, cta, panel);
@@ -101,8 +113,23 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     });
     root.prepend(...slots);
     chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.g === g?.id)));
-    hint.textContent = teacherHint(g);
+    if (g) {
+      // 이름 줄(굵게)과 설명 줄로 끊는다. 읽히는 글자는 한 문장 그대로다
+      const [first, second] = teacherHintParts(g);
+      const b = el('b', '');
+      b.textContent = first;
+      hint.replaceChildren(b, ' ', second);
+    } else hint.textContent = teacherHint(null);
     hint.classList.remove('warn');
+    // 주제가 바뀌면 나오던 인사는 멈추고, 새 선생님 얼굴과 버튼으로 바꾼다
+    hello.stop();
+    who.classList.toggle('on', !!g);
+    face.hidden = helloBtn.hidden = !g;
+    helloBtn.textContent = HELLO_PLAY;
+    if (g) {
+      face.alt = faceAlt(g);
+      face.src = teacherFace(g);
+    }
     ask.placeholder = g ? ASK_EXAMPLES[g.id] : ASK_HINT;
     cta.setAttribute('aria-disabled', String(!g));
     reset();
@@ -311,6 +338,7 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     const my = gen;
     asked = ask.value.trim();
     ask.blur();
+    hello.stop(); // 섞기 음악과 겹치지 않게
     root.scrollTop = 0;
     // 서버가 정한 순서로 바꿔 끼운다. 실패하면 처음 만든 로컬 순서를 그대로 쓴다
     serverP = api.start(genre.id, asked).then(d => {
@@ -402,6 +430,9 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     if (e.target.closest('.again')) return again();
     const chip = e.target.closest('.chip');
     if (chip) return setGenre(genreById(chip.dataset.g));
+    if (e.target.closest('.in-hello')) {
+      return hello.toggle(teacherHello(genre), playing => { helloBtn.textContent = playing ? HELLO_STOP : HELLO_PLAY; });
+    }
     const pay = e.target.closest('.paid[data-order]');
     if (pay) return startPayment(pay);
     if (e.target.closest('.result, .intake')) return;
@@ -431,7 +462,10 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
   return {
     setDeck,
     active: () => ['shuffling', 'picking', 'reveal'].includes(state.phase),
+    // 소리 끄기를 누르면 나오던 인사도 멈춘다
+    stopHello: () => hello.stop(),
     destroy() {
+      hello.stop();
       timers.forEach(clearTimeout);
       root.removeEventListener('click', onClick);
       root.removeEventListener('pointerdown', onDown);

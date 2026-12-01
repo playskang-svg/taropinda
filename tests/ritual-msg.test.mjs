@@ -43,3 +43,24 @@ test('주제 없이 섞기를 누르면 안내 글자가 바뀐다(화면 낭독
   assert.match(PICK_FIRST || '', /주제.*골라 주세요$/);
   assert.notEqual(PICK_FIRST, teacherHint(null));
 });
+
+test('주제마다 선생님 얼굴 그림과 인사 음성 파일이 있다(의식 화면이 쓰는 상대 경로)', async () => {
+  const { teacherFace, teacherHello } = await import('../public/js/taro/ritual-msg.js');
+  const { existsSync } = await import('node:fs');
+  for (const g of GENRES) {
+    assert.equal(teacherFace(g), `img/teachers/${g.teacherId}.webp`);
+    assert.equal(teacherHello(g), `audio/teachers/${g.teacherId}-hello.mp3`);
+    for (const p of [teacherFace(g), teacherHello(g)]) assert.ok(existsSync(new URL(`../public/${p}`, import.meta.url)), p);
+  }
+});
+
+test('선생님 얼굴 설명 글자: AI로 만든 이미지라고 밝힌다', async () => {
+  const { faceAlt } = await import('../public/js/taro/ritual-msg.js');
+  assert.equal(faceAlt(genreById('love')), '루나 선생님(AI로 만든 이미지)');
+});
+
+test('선생님 줄은 두 줄로 끊어도 한 문장으로 읽힌다', async () => {
+  const { teacherHintParts } = await import('../public/js/taro/ritual-msg.js');
+  assert.deepEqual(teacherHintParts(genreById('life')), ['선월 선생님이', '카드 10장으로 봐 드려요']);
+  assert.equal(teacherHintParts(genreById('love')).join(' '), teacherHint(genreById('love')));
+});

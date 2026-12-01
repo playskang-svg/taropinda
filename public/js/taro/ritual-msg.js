@@ -23,10 +23,18 @@ export function chipParts(genre) {
   return { name, note: extra ? `${extra} · ${count}` : count };
 }
 
-export const teacherHint = genre =>
-  genre ? `${genre.teacher} 선생님이 카드 ${genre.spread.length}장으로 봐 드려요` : '주제를 하나 골라 주세요';
+// 선생님 줄 글자. 화면에서는 두 줄(이름 줄 굵게 + 설명)로 끊어 보여 준다
+export const teacherHintParts = genre => [`${genre.teacher} 선생님이`, `카드 ${genre.spread.length}장으로 봐 드려요`];
+export const teacherHint = genre => (genre ? teacherHintParts(genre).join(' ') : '주제를 하나 골라 주세요');
 // 주제 없이 섞기를 눌렀을 때. 글자가 바뀌어야 화면 낭독기가 다시 읽는다
 export const PICK_FIRST = '주제를 먼저 골라 주세요';
+
+// 주제를 고르면 보이는 선생님 얼굴과 인사 음성. 의식 화면은 상대 경로를 쓴다(아티팩트 미리보기와 같이 쓰려고)
+export const teacherFace = genre => `img/teachers/${genre.teacherId}.webp`;
+export const teacherHello = genre => `audio/teachers/${genre.teacherId}-hello.mp3`;
+export const faceAlt = genre => `${genre.teacher} 선생님(AI로 만든 이미지)`;
+export const HELLO_PLAY = '▶ 인사 듣기';
+export const HELLO_STOP = '■ 멈추기';
 
 // 고민 칸 예시(주제를 고르면 바뀐다)
 export const ASK_EXAMPLES = {

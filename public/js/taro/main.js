@@ -20,6 +20,7 @@ const paintSound = () => {
 soundBtn.addEventListener('click', () => {
   sound.setMuted(!sound.muted);
   paintSound();
+  if (sound.muted) view?.stopHello();
   // 의식 도중에 소리를 켜면 그 자리에서 음악을 시작한다(이 클릭이 사용자 동작)
   if (!sound.muted && view?.active()) sound.start();
 });
