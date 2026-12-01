@@ -37,3 +37,9 @@ test('고르는 동안 안내: 고민을 떠올리며 N장, 고른 수', () => {
 test('섞는 동안 안내도 고민을 떠올리게 한다', () => {
   assert.match(MSG.shuffling({}), /고민을 떠올리/);
 });
+
+test('주제 없이 섞기를 누르면 안내 글자가 바뀐다(화면 낭독기가 읽게)', async () => {
+  const { PICK_FIRST } = await import('../public/js/taro/ritual-msg.js');
+  assert.match(PICK_FIRST || '', /주제.*골라 주세요$/);
+  assert.notEqual(PICK_FIRST, teacherHint(null));
+});

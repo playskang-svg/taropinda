@@ -112,3 +112,11 @@ test('보낸 본문: 질문과 카드는 있고 이름·이메일은 없음', as
   assert.ok(msg.includes('탑') && msg.includes('역방향') && msg.includes('과거'));
   assert.match(f.calls[0].body.system, /루나/);
 });
+
+test('AI 에게 보내는 고민도 글자 단위로 자른다(반쪽 이모지 없음)', async () => {
+  const q = '가' + '😀'.repeat(300);
+  const f = fakeFetch(GOOD);
+  await aiSummary(ENV, LIB, { ...ARGS, question: q }, { fetchFn: f });
+  const sent = f.calls[0].body.messages.map(m => typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).join('\n');
+  assert.ok(sent.includes(q));
+});

@@ -93,7 +93,8 @@ export function paidReading(lib, { genre, picks, question = '' }) {
   const T = paidTitles(g);
   return {
     title: T[0],
-    question: String(question).slice(0, 500),
+    // 글자(코드 포인트) 단위로 자른다: 화면·서버 저장과 같은 기준이고 이모지가 반으로 잘리지 않는다
+    question: [...String(question)].slice(0, 500).join(''),
     chapters: [
       { id: 'cover', title: T[0], paragraphs: cover },
       { id: 'cards', title: T[1], paragraphs: cardParas },

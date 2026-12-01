@@ -31,7 +31,7 @@ function systemPrompt(genre) {
 }
 
 function userMessage(lib, genre, picks, question) {
-  const q = String(question || '').trim().slice(0, 500);
+  const q = [...String(question || '').trim()].slice(0, 500).join('');
   const lines = picks.map((p, i) => {
     const card = cardById(p.id);
     const side = p.reversed ? 'reversed' : 'upright';

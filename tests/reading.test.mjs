@@ -73,3 +73,10 @@ test('문장이 아직 없는 카드도 멈추지 않음', () => {
   assert.equal(r.cards.length, 3);
   for (const c of r.cards) assert.deepEqual(checkText(c.line), []);
 });
+
+test('유료 풀이의 고민은 글자(코드 포인트) 단위로 500자까지: 이모지가 반으로 잘리지 않는다', () => {
+  const q = '가' + '😀'.repeat(300); // 301자, UTF-16 으로는 601칸
+  assert.equal(paidReading(LIB, { genre: 'love', picks: PICKS.love, question: q }).question, q);
+  const long = '😀'.repeat(600);
+  assert.equal([...paidReading(LIB, { genre: 'love', picks: PICKS.love, question: long }).question].length, 500);
+});

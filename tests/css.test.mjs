@@ -28,3 +28,15 @@ test('밝은 페이지 CSS: font 줄임형에 inherit 를 섞지 않는다(줄 �
   const site = await readFile(new URL('../public/css/site.css', import.meta.url), 'utf8');
   assert.doesNotMatch(site, /font:[^;]*\binherit\b[^;]*;/);
 });
+
+test('첫 단계는 화면이 낮으면(가로로 든 휴대폰) 세로로 넘겨 볼 수 있고 가로로는 넘치지 않는다', () => {
+  assert.match(css, /\.ritual\.idle\s*\{[^}]*overflow:\s*hidden auto/);
+});
+
+test('주제 버튼 글자는 글자 크기를 키워도 버튼 밖으로 나가지 않는다', () => {
+  assert.match(css, /\.chip\s*\{[^}]*overflow-wrap:\s*anywhere/);
+});
+
+test('결과 판이 열리면 안내 윗줄(주제·고민)을 숨길 수 있다', () => {
+  assert.match(css, /\.msg \.focus\[hidden\]\s*\{[^}]*display:\s*none/);
+});

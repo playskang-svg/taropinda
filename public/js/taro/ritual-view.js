@@ -11,7 +11,7 @@ import { createRitual, reduce, pickedCards } from './ritual-state.js';
 import { cardSize, fanLayout, slotLayout, timings } from './fan.js';
 import { createSound } from './sound.js';
 import { settled, clickAfterDrag } from './guards.js';
-import { MSG, focusText, chipParts, teacherHint, ASK_EXAMPLES } from './ritual-msg.js';
+import { MSG, focusText, chipParts, teacherHint, PICK_FIRST, ASK_EXAMPLES } from './ritual-msg.js';
 
 const BAR_H = 52;
 const ASK_HINT = '고민을 적어 주세요 · 비워도 돼요';
@@ -62,13 +62,13 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
   const title = el('h1', 'in-title');
   title.textContent = '무엇이 궁금하세요?';
   const chipBox = el('div', 'chips');
-  chipBox.setAttribute('role', 'radiogroup');
+  // 눌림 상태 버튼 묶음(aria-pressed). 라디오 역할은 화살표 키 이동을 약속하므로 쓰지 않는다
+  chipBox.setAttribute('role', 'group');
   chipBox.setAttribute('aria-label', '풀이 주제');
   const chips = GENRES.map(g => {
     const b = el('button', 'chip');
     b.type = 'button';
     b.dataset.g = g.id;
-    b.setAttribute('role', 'radio');
     const { name, note } = chipParts(g);
     const small = el('small', '');
     small.textContent = note;
@@ -100,7 +100,7 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
       return s;
     });
     root.prepend(...slots);
-    chips.forEach(c => c.setAttribute('aria-checked', String(c.dataset.g === g?.id)));
+    chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.g === g?.id)));
     hint.textContent = teacherHint(g);
     hint.classList.remove('warn');
     ask.placeholder = g ? ASK_EXAMPLES[g.id] : ASK_HINT;
@@ -117,6 +117,8 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
   }
 
   function reset() {
+    // 마지막 카드를 뒤집자마자 다시 뽑으면 음악을 끄는 타이머도 함께 지워지므로 여기서 끈다(안 나는 중이면 아무 일 없음)
+    sound.fadeOut(600);
     timers.forEach(clearTimeout);
     timers = [];
     state = createRitual({ need, draw: makeDraw() });
@@ -149,8 +151,15 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     focus.textContent = focusText(genre, asked);
     guide.innerHTML = MSG[state.phase](state);
     msg.hidden = idle;
+    // 결과 판이 열리면 고민은 판 맨 위에 있으니 윗줄을 접어 카드 자리를 넓힌다
+    focus.hidden = !panel.hidden;
     intake.hidden = !idle;
     cta.hidden = !(idle || (state.phase === 'done' && panel.hidden));
+    // 숨긴 버튼과 아직 고를 수 없는 카드 더미 78장은 화면 낭독기와 Tab 에서 뺀다
+    cta.tabIndex = cta.hidden ? -1 : 0;
+    cta.setAttribute('aria-hidden', String(cta.hidden));
+    const pile = idle || state.phase === 'shuffling';
+    cards.forEach(c => c.setAttribute('aria-hidden', String(pile)));
     layout();
   }
 
@@ -169,6 +178,7 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
 
     if (state.phase === 'idle' || state.phase === 'shuffling') {
       // 첫 단계: 카드 더미 · 주제와 고민 판 · 섞기 버튼을 한 줄로 쌓아 가운데 둔다. 화면이 낮으면 더미를 줄인다.
+      // 그래도 안 들어가면(가로로 든 휴대폰, 자판이 올라온 화면) 첫 단계만 세로로 넘겨 본다(.ritual.idle).
       // 섞는 동안은 더미가 튀지 않게 첫 단계에서 잡은 자리를 그대로 쓴다(riffle 이 --x/--y 를 바로 읽는다).
       if (state.phase === 'idle') {
         const GAP = 14, CTA_H = 52, ih = intake.offsetHeight;
@@ -176,8 +186,11 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
         deckS = Math.max(0.4, Math.min(1, (room - rest) / h));
         const top = Math.max(BAR_H + 8, (vh - (h * deckS + rest)) / 2);
         deckCy = top + (h * deckS) / 2;
+        const ctaTop = top + h * deckS + GAP + ih + GAP;
         intake.style.top = `${top + h * deckS + GAP}px`;
-        cta.style.top = `${top + h * deckS + GAP + ih + GAP}px`;
+        cta.style.top = `${ctaTop}px`;
+        // 넘겨 볼 때 버튼 아래 여백이 남게 끝자리를 알려 준다(.ritual.idle::after)
+        root.style.setProperty('--idle-end', `${ctaTop + CTA_H}px`);
       }
       cards.forEach((c, i) => {
         c.classList.remove('off');
@@ -279,9 +292,18 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     }
   }
 
+  // '다시 뽑기' 직후 같은 자리에 온 '카드 섞기'를 두 번 탭으로 누르지 않게 시각을 남긴다
+  let againAt = -Infinity;
+  function again() {
+    againAt = performance.now();
+    reset();
+  }
+
   function startRitual() {
+    if (clickAfterDrag(againAt, performance.now())) return;
     if (!genre) {
-      // 주제를 안 고르고 누르면 안내를 눈에 띄게 한다
+      // 주제를 안 고르고 누르면 안내 글자를 바꿔 눈에 띄게 한다(글자가 바뀌어야 다시 읽어 준다)
+      hint.textContent = PICK_FIRST;
       hint.classList.add('warn');
       return chips[0].focus();
     }
@@ -289,6 +311,7 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     const my = gen;
     asked = ask.value.trim();
     ask.blur();
+    root.scrollTop = 0;
     // 서버가 정한 순서로 바꿔 끼운다. 실패하면 처음 만든 로컬 순서를 그대로 쓴다
     serverP = api.start(genre.id, asked).then(d => {
       if (my !== gen || state.phase !== 'shuffling') return;
@@ -375,8 +398,8 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
   }
 
   const onClick = e => {
-    if (e.target.closest('.cta')) return state.phase === 'done' ? reset() : startRitual();
-    if (e.target.closest('.again')) return reset();
+    if (e.target.closest('.cta')) return state.phase === 'done' ? again() : startRitual();
+    if (e.target.closest('.again')) return again();
     const chip = e.target.closest('.chip');
     if (chip) return setGenre(genreById(chip.dataset.g));
     const pay = e.target.closest('.paid[data-order]');
@@ -385,7 +408,11 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     const c = e.target.closest('.card');
     if (c) onCardClick(c);
   };
-  const onResize = () => layout();
+  const onResize = () => {
+    layout();
+    // 자판이 올라와 화면이 낮아지면 적고 있던 고민 칸을 다시 보이게 한다
+    if (document.activeElement === ask) ask.scrollIntoView({ block: 'nearest' });
+  };
 
   root.addEventListener('click', onClick);
   root.addEventListener('pointerdown', onDown);

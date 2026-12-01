@@ -25,6 +25,8 @@ export function chipParts(genre) {
 
 export const teacherHint = genre =>
   genre ? `${genre.teacher} 선생님이 카드 ${genre.spread.length}장으로 봐 드려요` : '주제를 하나 골라 주세요';
+// 주제 없이 섞기를 눌렀을 때. 글자가 바뀌어야 화면 낭독기가 다시 읽는다
+export const PICK_FIRST = '주제를 먼저 골라 주세요';
 
 // 고민 칸 예시(주제를 고르면 바뀐다)
 export const ASK_EXAMPLES = {
@@ -32,9 +34,9 @@ export const ASK_EXAMPLES = {
   yesno: '예: 이번 제안을 받아들여도 될까요?',
   love: '예: 그 사람은 저를 어떻게 생각할까요?',
   reunion: '예: 헤어진 그 사람에게 다시 연락이 올까요?',
-  gunghap: '예: 우리 두 사람은 오래 잘 맞을까요?',
+  gunghap: '예: 우리 두 사람은 잘 맞는 사이일까요?',
   money: '예: 올해 돈이 모이려면 무엇을 바꿔야 할까요?',
   career: '예: 지금 회사를 옮기는 게 맞을까요?',
   exam: '예: 이번 시험에 붙을 수 있을까요?',
-  life: '예: 앞으로 어떤 길로 가야 할지 모르겠어요, 어떻게 할까요?',
+  life: '예: 앞으로 어떤 길로 가는 게 좋을까요?',
 };

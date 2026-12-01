@@ -53,6 +53,9 @@ body {
 
 /* 무대 */
 .ritual { position: fixed; inset: 0; z-index: 10; touch-action: manipulation; }
+/* 첫 단계가 화면보다 길면(가로로 든 휴대폰, 자판이 올라온 화면) 세로로 넘겨 본다. 가로는 넘치지 않게 막는다 */
+.ritual.idle { overflow: hidden auto; overscroll-behavior: contain; }
+.ritual.idle::after { content: ''; position: absolute; left: 0; top: var(--idle-end, 0); width: 1px; height: 16px; pointer-events: none; }
 .msg {
   position: absolute; left: 16px; right: 16px; margin: 0; text-align: center;
   font-family: var(--serif); font-size: clamp(16px, 4.4vw, 20px); line-height: 1.5; color: var(--ink);
@@ -60,6 +63,7 @@ body {
 }
 .msg em { font-style: normal; color: var(--gold); }
 .msg[hidden] { display: none; }
+.msg .focus[hidden] { display: none; }
 .msg .guide { display: block; }
 /* 안내 윗줄: 고른 주제 · 적은 고민. 고르는 동안은 한 줄, 섞는 동안은 세 줄까지 크게 */
 .msg .focus {
@@ -190,11 +194,11 @@ body {
 .chip {
   min-width: 0; min-height: 48px; padding: 4px 4px; border-radius: 12px; cursor: pointer;
   border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: var(--ink);
-  font: 500 14px/1.25 var(--sans); word-break: keep-all; transition: opacity .2s;
+  font: 500 14px/1.25 var(--sans); word-break: keep-all; overflow-wrap: anywhere; transition: opacity .2s;
 }
 .chip small { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-soft); }
-.chip[aria-checked="true"] { border-color: var(--gold); background: rgba(230, 196, 122, .16); color: var(--gold); font-weight: 700; }
-.chip[aria-checked="true"] small { color: var(--gold); }
+.chip[aria-pressed="true"] { border-color: var(--gold); background: rgba(230, 196, 122, .16); color: var(--gold); font-weight: 700; }
+.chip[aria-pressed="true"] small { color: var(--gold); }
 .in-hint { margin: 0; min-height: 1.5em; text-align: center; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 .in-hint.warn { color: var(--gold); font-weight: 700; }
 .ask {
