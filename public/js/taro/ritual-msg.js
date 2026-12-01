@@ -23,8 +23,9 @@ export function chipParts(genre) {
   return { name, note: extra ? `${extra} · ${count}` : count };
 }
 
-// 선생님 줄 글자. 화면에서는 두 줄(이름 줄 굵게 + 설명)로 끊어 보여 준다
-export const teacherHintParts = genre => [`${genre.teacher} 선생님이`, `카드 ${genre.spread.length}장으로 봐 드려요`];
+// 선생님 줄 글자. 화면에서는 두 줄(이름 줄 굵게 + 설명)로 끊어 보여 준다.
+// 얼굴과 목소리가 나오는 자리라 선생님 페이지·책 표지처럼 "AI 타로 선생님"이라고 눈에 보이게 밝힌다
+export const teacherHintParts = genre => [`${genre.teacher} AI 타로 선생님`, `카드 ${genre.spread.length}장으로 봐 드려요`];
 export const teacherHint = genre => (genre ? teacherHintParts(genre).join(' ') : '주제를 하나 골라 주세요');
 // 주제 없이 섞기를 눌렀을 때. 글자가 바뀌어야 화면 낭독기가 다시 읽는다
 export const PICK_FIRST = '주제를 먼저 골라 주세요';

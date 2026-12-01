@@ -40,3 +40,7 @@ test('주제 버튼 글자는 글자 크기를 키워도 버튼 밖으로 나가
 test('결과 판이 열리면 안내 윗줄(주제·고민)을 숨길 수 있다', () => {
   assert.match(css, /\.msg \.focus\[hidden\]\s*\{[^}]*display:\s*none/);
 });
+
+test('인사 듣기 버튼은 글자가 "멈추기"로 바뀌어도 폭이 줄지 않는다(줄이 흔들리지 않게)', () => {
+  assert.match(css, /\.in-hello\s*\{[^}]*min-width:\s*7em/);
+});

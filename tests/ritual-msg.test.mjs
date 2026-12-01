@@ -18,8 +18,8 @@ test('주제 버튼: 괄호 안 설명은 작은 줄로 내리고 카드 장 수
   assert.deepEqual(chipParts(genreById('today')), { name: '오늘의 타로', note: '1장' });
 });
 
-test('주제를 고르면 선생님과 장 수를 알려 준다', () => {
-  assert.equal(teacherHint(genreById('love')), '루나 선생님이 카드 3장으로 봐 드려요');
+test('주제를 고르면 선생님(AI 타로 선생님이라고 밝힘)과 장 수를 알려 준다', () => {
+  assert.equal(teacherHint(genreById('love')), '루나 AI 타로 선생님 카드 3장으로 봐 드려요');
   assert.equal(teacherHint(null), '주제를 하나 골라 주세요');
 });
 
@@ -61,6 +61,6 @@ test('선생님 얼굴 설명 글자: AI로 만든 이미지라고 밝힌다', a
 
 test('선생님 줄은 두 줄로 끊어도 한 문장으로 읽힌다', async () => {
   const { teacherHintParts } = await import('../public/js/taro/ritual-msg.js');
-  assert.deepEqual(teacherHintParts(genreById('life')), ['선월 선생님이', '카드 10장으로 봐 드려요']);
+  assert.deepEqual(teacherHintParts(genreById('life')), ['선월 AI 타로 선생님', '카드 10장으로 봐 드려요']);
   assert.equal(teacherHintParts(genreById('love')).join(' '), teacherHint(genreById('love')));
 });

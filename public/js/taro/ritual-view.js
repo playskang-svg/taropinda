@@ -85,6 +85,8 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
   face.decoding = 'async';
   // 그림을 못 받으면 빈 틀이나 글자 대신 그냥 숨긴다
   face.addEventListener('error', () => { face.hidden = true; });
+  // 주제를 바꾸면 새 얼굴을 다 받을 때까지 자리만 두고 가린다(앞 선생님 얼굴이 새 이름 옆에 남지 않게)
+  face.addEventListener('load', () => { face.style.visibility = ''; });
   const hint = el('p', 'in-hint');
   hint.setAttribute('aria-live', 'polite');
   const helloBtn = el('button', 'in-hello');
@@ -127,6 +129,7 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     face.hidden = helloBtn.hidden = !g;
     helloBtn.textContent = HELLO_PLAY;
     if (g) {
+      if (face.getAttribute('src') !== teacherFace(g)) face.style.visibility = 'hidden';
       face.alt = faceAlt(g);
       face.src = teacherFace(g);
     }
@@ -431,6 +434,8 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     const chip = e.target.closest('.chip');
     if (chip) return setGenre(genreById(chip.dataset.g));
     if (e.target.closest('.in-hello')) {
+      // '다시 뽑기'를 두 번 탭했을 때 같은 자리에 온 이 버튼이 눌려 인사가 나오지 않게
+      if (clickAfterDrag(againAt, performance.now())) return;
       return hello.toggle(teacherHello(genre), playing => { helloBtn.textContent = playing ? HELLO_STOP : HELLO_PLAY; });
     }
     const pay = e.target.closest('.paid[data-order]');
