@@ -37,6 +37,21 @@ export const faceAlt = genre => `${genre.teacher} 선생님(AI로 만든 이미�
 export const HELLO_PLAY = '▶ 인사 듣기';
 export const HELLO_STOP = '■ 멈추기';
 
+// 첫 단계 글자: 주제 고르기 → 상황 고르기 → 질문 고르기. 고르지 않고 바로 적어도 된다
+export const TOPIC_ASK = '무엇이 궁금하세요?';
+export const SIT_HEAD = '어떤 상황인가요?';
+export const Q_HEAD = '이렇게 물어볼까요?';
+export const CHANGE_TOPIC = '주제 바꾸기';
+export const ASK_FIRST = '고민을 바로 적어도 돼요';
+
+// 상황·질문 칩이 고민 칸을 채운다. 앞서 칩이 넣은 글(prevAuto)이 그대로 남아 있으면 그 글만 바꾸고,
+// 사람이 적은 말은 지우지 않고 칩 글 뒤에 둔다(칩 글을 고쳐 썼으면 그것도 사람이 적은 말로 본다). 글자 단위 500자까지.
+export function composeAsk(value, prevAuto, nextAuto) {
+  const v = String(value ?? '');
+  const own = (prevAuto && v.startsWith(prevAuto) ? v.slice(prevAuto.length) : v).trim();
+  return [...[nextAuto, own].filter(Boolean).join('\n')].slice(0, 500).join('');
+}
+
 // 고민 칸 예시(주제를 고르면 바뀐다)
 export const ASK_EXAMPLES = {
   today: '예: 오늘 하루 무엇을 조심하면 좋을까요?',

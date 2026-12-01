@@ -11,11 +11,14 @@ import { createRitual, reduce, pickedCards } from './ritual-state.js';
 import { cardSize, fanLayout, slotLayout, timings } from './fan.js';
 import { createSound } from './sound.js';
 import { settled, clickAfterDrag } from './guards.js';
-import { MSG, focusText, chipParts, teacherHint, teacherHintParts, PICK_FIRST, ASK_EXAMPLES, teacherFace, teacherHello, faceAlt, HELLO_PLAY, HELLO_STOP } from './ritual-msg.js';
+import {
+  MSG, focusText, chipParts, teacherHint, teacherHintParts, PICK_FIRST, ASK_EXAMPLES, teacherFace, teacherHello, faceAlt, HELLO_PLAY, HELLO_STOP,
+  TOPIC_ASK, SIT_HEAD, Q_HEAD, CHANGE_TOPIC, ASK_FIRST, composeAsk,
+} from './ritual-msg.js';
 import { createHello } from './hello-player.js';
+import { ASK_PATHS } from './ask-paths.js';
 
 const BAR_H = 52;
-const ASK_HINT = '고민을 적어 주세요 · 비워도 돼요';
 
 const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
 const deckUrl = (deck, id) => `proto/decks/${deck}/${id}.webp`;
@@ -58,10 +61,15 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     c.append(inner);
     return c;
   });
-  // 첫 단계 판: 주제 9개(하나를 꼭 고름) + 고민 칸(비워도 됨)
+  // 첫 단계 판: 주제 고르기(9개 중 하나는 꼭) → 상황 → 질문으로 좁혀 간다. 고민 칸에는 처음부터 바로 적어도 된다
   const intake = el('div', 'intake');
+  const top = el('div', 'in-top');
   const title = el('h1', 'in-title');
-  title.textContent = '무엇이 궁금하세요?';
+  title.tabIndex = -1; // 주제를 고르면 초점을 옮겨 고른 주제를 읽어 준다
+  const changeBtn = el('button', 'in-change');
+  changeBtn.type = 'button';
+  changeBtn.textContent = CHANGE_TOPIC;
+  top.append(title, changeBtn);
   const chipBox = el('div', 'chips');
   // 눌림 상태 버튼 묶음(aria-pressed). 라디오 역할은 화살표 키 이동을 약속하므로 쓰지 않는다
   chipBox.setAttribute('role', 'group');
@@ -92,19 +100,92 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
   const helloBtn = el('button', 'in-hello');
   helloBtn.type = 'button';
   who.append(face, hint, helloBtn);
+  // 상황·질문 칩(주제를 고른 뒤): 고르면 그 문장이 고민 칸에 들어간다
+  const group = (head, text, cls) => {
+    const h = el('p', 'in-head');
+    h.id = head;
+    h.textContent = text;
+    const box = el('div', `in-opts ${cls}`);
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-labelledby', head);
+    return [h, box];
+  };
+  const [sitHead, sitBox] = group('in-sit-head', SIT_HEAD, 'in-sits');
+  const [qHead, qBox] = group('in-q-head', Q_HEAD, 'in-qs');
   const ask = el('textarea', 'ask');
   ask.maxLength = 500;
   ask.rows = 2;
   ask.setAttribute('aria-label', '고민(비워도 돼요)');
   ask.value = [...String(question)].slice(0, 500).join('');
-  intake.append(title, chipBox, who, ask);
+  intake.append(top, chipBox, who, sitHead, sitBox, qHead, qBox, ask);
   const panel = el('section', 'result');
   panel.setAttribute('aria-live', 'polite');
   root.append(...cards, msg, intake, cta, panel);
 
-  // 주제를 고르면 그 주제의 배열 자리로 바꾸고 첫 단계로 돌아간다(고민 칸은 그대로)
+  // 좁혀 가기 상태: 고른 상황·질문, 칩이 고민 칸에 넣은 글(auto), 주제를 다시 고르는 중인지(browsing)
+  let sit = null, pick = null, auto = '', browsing = false;
+  const sits = () => (genre && ASK_PATHS[genre.id]) || [];
+  const opt = (kind, i, text) => {
+    const b = el('button', 'opt');
+    b.type = 'button';
+    b.dataset.kind = kind;
+    b.dataset.i = i;
+    b.textContent = text;
+    return b;
+  };
+  // 칩이 넣은 글만 바꾸고 사람이 적은 말은 남긴다
+  function setAuto(next) {
+    ask.value = composeAsk(ask.value, auto, next);
+    auto = next;
+  }
+  const buildQs = () => qBox.replaceChildren(...(sit ? sit.questions : []).map((q, i) => opt('q', i, q)));
+
+  // 주제를 고르기 전(또는 주제 바꾸기 중)에는 주제 9개를, 고른 뒤에는 상황·질문을 보인다
+  function paintIntake() {
+    const grid = !genre || browsing;
+    title.textContent = grid ? TOPIC_ASK : genre.label;
+    changeBtn.hidden = grid;
+    chipBox.hidden = !grid;
+    sitHead.hidden = sitBox.hidden = grid || !sitBox.childElementCount;
+    qHead.hidden = qBox.hidden = grid || !qBox.childElementCount;
+    for (const b of sitBox.children) b.setAttribute('aria-pressed', String(sits()[+b.dataset.i] === sit));
+    for (const b of qBox.children) b.setAttribute('aria-pressed', String(sit?.questions[+b.dataset.i] === pick));
+  }
+
+  function pickSit(i) {
+    const s = sits()[i];
+    if (!s || s === sit) return;
+    sit = s;
+    pick = null;
+    setAuto(s.say);
+    buildQs();
+    render();
+  }
+
+  function pickQ(i) {
+    const q = sit?.questions[i];
+    if (!q || q === pick) return;
+    pick = q;
+    setAuto(`${sit.say} ${q}`);
+    render();
+    // 질문이 든 고민 칸과 섞기 버튼이 보이게 한다(덧붙여 적거나 바로 섞을 수 있게)
+    cta.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  }
+
+  // 주제를 고르면 그 주제의 배열 자리로 바꾸고 첫 단계로 돌아간다(고민 칸에서 사람이 적은 말은 그대로)
   function setGenre(g) {
+    // 주제 바꾸기에서 같은 주제를 다시 고르면 고른 상황·질문을 그대로 두고 돌아간다
+    if (g && g === genre && browsing) {
+      browsing = false;
+      return render();
+    }
     genre = g;
+    browsing = false;
+    sit = null;
+    pick = null;
+    setAuto('');
+    sitBox.replaceChildren(...sits().map((s, i) => opt('sit', i, s.label)));
+    buildQs();
     positions = g ? g.spread.map(r => ROLES[r].label) : [];
     need = positions.length;
     slots.forEach(s => s.remove());
@@ -133,7 +214,7 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
       face.alt = faceAlt(g);
       face.src = teacherFace(g);
     }
-    ask.placeholder = g ? ASK_EXAMPLES[g.id] : ASK_HINT;
+    ask.placeholder = g ? ASK_EXAMPLES[g.id] : ASK_FIRST;
     cta.setAttribute('aria-disabled', String(!g));
     reset();
   }
@@ -190,6 +271,7 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
     cta.setAttribute('aria-hidden', String(cta.hidden));
     const pile = idle || state.phase === 'shuffling';
     cards.forEach(c => c.setAttribute('aria-hidden', String(pile)));
+    if (idle) paintIntake();
     layout();
   }
 
@@ -431,11 +513,21 @@ export function mountRitual(root, { genre = null, deck = 'night-gold', sound = c
   const onClick = e => {
     if (e.target.closest('.cta')) return state.phase === 'done' ? again() : startRitual();
     if (e.target.closest('.again')) return again();
+    // '다시 뽑기'를 두 번 탭했을 때 같은 자리에 온 첫 단계 버튼(주제·상황·질문·인사)이 눌리지 않게
+    if (e.target.closest('.intake') && clickAfterDrag(againAt, performance.now())) return;
     const chip = e.target.closest('.chip');
-    if (chip) return setGenre(genreById(chip.dataset.g));
+    if (chip) {
+      setGenre(genreById(chip.dataset.g));
+      return title.focus();
+    }
+    const o = e.target.closest('.opt');
+    if (o) return o.dataset.kind === 'sit' ? pickSit(+o.dataset.i) : pickQ(+o.dataset.i);
+    if (e.target.closest('.in-change')) {
+      browsing = true;
+      render();
+      return (chips.find(c => c.dataset.g === genre?.id) || chips[0]).focus();
+    }
     if (e.target.closest('.in-hello')) {
-      // '다시 뽑기'를 두 번 탭했을 때 같은 자리에 온 이 버튼이 눌려 인사가 나오지 않게
-      if (clickAfterDrag(againAt, performance.now())) return;
       return hello.toggle(teacherHello(genre), playing => { helloBtn.textContent = playing ? HELLO_STOP : HELLO_PLAY; });
     }
     const pay = e.target.closest('.paid[data-order]');
