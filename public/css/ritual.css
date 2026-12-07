@@ -281,3 +281,12 @@ body {
 .r-lock span { display: block; font-size: 13px; color: var(--ink-soft); filter: blur(4px); user-select: none; }
 .r-lock::after { content: ''; position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(to top, rgba(11, 16, 38, .9), transparent); pointer-events: none; }
 .r-note:empty { display: none; }
+
+/* 핀다 운세 패밀리: 결과 판 아래 주제에 맞는 형제 사이트 한 줄 */
+.r-family { margin: 14px auto 4px; padding: 10px 12px; border: 1px solid var(--gold-soft); border-radius: 10px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); text-align: center; }
+.r-family a { color: var(--gold); font-weight: 700; text-decoration: none; white-space: nowrap; }
+/* 윗줄 바로가기(카드 사전·선생님·운세 모음) */
+.bar-nav { display: flex; gap: 12px; margin-left: auto; margin-right: 4px; min-width: 0; }
+.bar-nav a { color: var(--ink-soft); text-decoration: none; font-size: 13px; white-space: nowrap; }
+.bar-nav a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 360px) { .bar-nav a.wide { display: none; } }

@@ -73,3 +73,27 @@ details p { margin: .5em 0 0; color: var(--fg-2); }
 .my-item em { color: var(--accent); font-style: normal; font-size: .88rem; }
 .my-login { display: flex; flex-wrap: wrap; gap: 8px; }
 .my-login .btn-ghost { margin-top: 0; }
+
+/* 핀다 운세 패밀리(페이지 아래 형제 사이트 묶음) */
+.site-foot { border-top: 1px solid var(--line); background: var(--bg-soft); padding: 8px max(16px, env(safe-area-inset-right, 0px)) 110px max(16px, env(safe-area-inset-left, 0px)); }
+.family { max-width: 720px; margin: 0 auto; }
+.family h2 { font-size: .95rem; margin: 1.2em 0 .6em; color: var(--fg-2); }
+.family ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.family a { display: block; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); text-decoration: none; }
+.family a b { display: block; color: var(--fg); font-size: .95rem; }
+.family a span { color: var(--fg-3); font-size: .82rem; }
+
+/* 카드 사전(/cards/) */
+.c-grid { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.c-grid a { display: block; text-align: center; text-decoration: none; color: var(--fg); font-size: .85rem; line-height: 1.4; }
+.c-grid img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; margin-bottom: 4px; background: var(--bg-soft); }
+.c-hero { display: flex; gap: 18px; align-items: flex-start; margin-top: 12px; }
+.c-hero img { width: 130px; flex: none; border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, .12); }
+.c-kw { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.c-kw li { background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: .85rem; }
+.c-box { border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px 12px; margin: 14px 0; }
+.c-box h3 { font-size: 1rem; margin: .9em 0 .3em; }
+.c-box p { margin: .3em 0; }
+.c-cross { background: var(--bg-soft); border-radius: var(--radius); padding: 12px 16px; margin: 18px 0; }
+.c-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; font-size: .9rem; }
+@media (max-width: 420px) { .c-hero { flex-direction: column; } .c-hero img { width: 120px; } }

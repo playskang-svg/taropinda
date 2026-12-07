@@ -1,0 +1,98 @@
+// 검색용 정적 페이지: 카드 사전(/cards/, /cards/<id>/ 78장) + sitemap.xml + robots.txt 를 public/ 에 만든다.
+// 사용: node tools/build-seo.mjs  (content/cards 를 고친 뒤 다시 돌린다)
+// 공개 범위: 인생핀다와 같은 규칙. 카드 사전용 general 은 전체, 주제별(연애·재물 등)은 한 줄(line)만. 주제별 상세 문장은 유료 풀이 몫이라 싣지 않는다.
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { CARDS, SUITS } from '../public/js/taro/cards.js';
+import { TEACHERS } from '../public/js/taro/teachers.js';
+import { FAMILY } from '../public/js/taro/family.js';
+import { page, esc, jsonScript } from '../src/pages/shell.js';
+import { BRAND } from '../src/brand.js';
+
+const root = new URL('../', import.meta.url);
+const P = rel => fileURLToPath(new URL(rel, root));
+const card = id => JSON.parse(readFileSync(P(`content/cards/${id}.json`), 'utf8'));
+const today = new Date().toISOString().slice(0, 10);
+const TOPICS = [['love', '연애'], ['reunion', '재회·속마음'], ['gunghap', '궁합'], ['money', '재물'], ['career', '직업·이직'], ['exam', '시험·합격'], ['life', '인생 고민']];
+const LEAN = { yes: '예 쪽', no: '아니오 쪽', wait: '조금 더 지켜보기' };
+const GENRE_OF = { love: 'love', reunion: 'reunion', gunghap: 'gunghap', money: 'money', career: 'career', exam: 'exam', life: 'life' };
+const family = id => FAMILY.find(f => f.id === id);
+
+// 썸네일(목록용 200x300). 원본은 /proto/decks/night-gold/<id>.webp (600x900)
+mkdirSync(P('public/cards/thumb'), { recursive: true });
+for (const c of CARDS) {
+  const out = P(`public/cards/thumb/${c.id}.webp`);
+  if (!existsSync(out)) await sharp(P(`public/proto/decks/night-gold/${c.id}.webp`)).resize(200, 300).webp({ quality: 72 }).toFile(out);
+}
+
+const groups = [['major', '메이저 아르카나 22장'], ...Object.entries(SUITS).map(([k, v]) => [k, `${v} 14장`])];
+const inGroup = g => CARDS.filter(c => (g === 'major' ? c.arcana === 'major' : c.suit === g));
+const cardName = c => `${c.ko} 카드`;
+
+function side(c, s, label) {
+  const g = s.general;
+  const lines = TOPICS.filter(([k]) => s[k]?.line).map(([k, t]) => `<p><b>${t}</b> · ${esc(s[k].line)} <a href="/?genre=${GENRE_OF[k]}">${t} 타로 보기</a></p>`).join('');
+  return `<section class="c-box"><h2>${esc(cardName(c))} ${label} 뜻</h2>
+<ul class="c-kw">${s.keywords.map(k => `<li>${esc(k)}</li>`).join('')}</ul>
+<p><b>${esc(g.line)}</b></p>${g.detail.map(d => `<p>${esc(d)}</p>`).join('')}
+<p>조언: ${esc(g.advice)}</p>
+${s.yesno ? `<p>예/아니오로 물으면 <b>${LEAN[s.yesno.lean] || ''}</b>이에요. ${esc(s.yesno.line)}</p>` : ''}
+<h3>주제별 한 줄</h3>${lines}</section>`;
+}
+
+function cardPage(c, i) {
+  const d = card(c.id);
+  const prev = CARDS[(i + CARDS.length - 1) % CARDS.length];
+  const next = CARDS[(i + 1) % CARDS.length];
+  const path = `/cards/${c.id}/`;
+  const title = `${cardName(c)} 뜻 · 정방향 역방향, 연애·재물 풀이 | ${BRAND.name}`;
+  const desc = `${c.ko}(${c.en}) 타로 카드 뜻. 정방향은 ${d.upright.keywords.join('·')}, 역방향은 ${d.reversed.keywords.join('·')}. 연애·재회·재물·이직 주제별 한 줄 풀이까지.`;
+  const p2027 = family('palja');
+  const ld = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'Article', headline: `${cardName(c)} 뜻: 정방향과 역방향`, inLanguage: 'ko', image: `${BRAND.origin}/proto/decks/night-gold/${c.id}.webp`, mainEntityOfPage: BRAND.origin + path, author: { '@type': 'Organization', name: BRAND.name }, publisher: { '@type': 'Organization', name: BRAND.name }, dateModified: today },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: BRAND.name, item: BRAND.origin + '/' },
+      { '@type': 'ListItem', position: 2, name: '타로 카드 사전', item: BRAND.origin + '/cards/' },
+      { '@type': 'ListItem', position: 3, name: cardName(c), item: BRAND.origin + path }] }] };
+  const body = `<main class="wrap">
+<p class="eyebrow"><a href="/cards/">타로 카드 사전</a> · ${c.arcana === 'major' ? '메이저 아르카나' : `${SUITS[c.suit]} 마이너 아르카나`}</p>
+<h1>${esc(cardName(c))} 뜻 <small style="font-weight:400;color:var(--fg-3)">${esc(c.en)}</small></h1>
+<div class="c-hero"><img src="/proto/decks/night-gold/${c.id}.webp" width="600" height="900" alt="${esc(c.ko)} 타로 카드 그림"><div>
+<p class="lead">${esc(d.upright.general.line)}</p>
+<p>정방향 열쇠말: ${esc(d.upright.keywords.join(', '))}<br>역방향 열쇠말: ${esc(d.reversed.keywords.join(', '))}</p>
+<p><a class="btn" href="/">고민 떠올리며 카드 뽑기</a></p></div></div>
+${side(c, d.upright, '정방향')}
+${side(c, d.reversed, '역방향')}
+<div class="c-cross"><p>카드 한 장보다 1년 흐름이 궁금하다면, 생년월일로 보는 사주가 더 맞을 수 있어요.</p>
+<p><a href="https://palja.pinda.kr/2027/" data-family="palja" data-placement="card">${esc(p2027.name)} 2027 신년운세 무료로 보기 →</a></p></div>
+<nav class="c-nav" aria-label="이전·다음 카드"><a href="/cards/${prev.id}/">← ${esc(prev.ko)}</a><a href="/cards/">전체 78장</a><a href="/cards/${next.id}/">${esc(next.ko)} →</a></nav>
+<p class="fine">타로 풀이는 마음을 정리하는 참고 콘텐츠이며 의료·법률·투자 조언이 아니에요.</p>
+</main>`;
+  return page({ title, desc, path, body, head: `<meta property="og:title" content="${esc(cardName(c))} 뜻 · 정방향 역방향"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${BRAND.origin}/og.jpg"><meta property="og:url" content="${BRAND.origin}${path}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${jsonScript(ld)}</script>` });
+}
+
+function indexPage() {
+  const path = '/cards/';
+  const list = groups.map(([g, label]) => `<h2>${label}</h2><ul class="c-grid">${inGroup(g).map(c => `<li><a href="/cards/${c.id}/"><img src="/cards/thumb/${c.id}.webp" width="200" height="300" loading="lazy" alt="${esc(c.ko)} 카드">${esc(c.ko)}</a></li>`).join('')}</ul>`).join('');
+  const ld = { '@context': 'https://schema.org', '@type': 'ItemList', name: '타로 카드 78장 뜻', itemListElement: CARDS.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${BRAND.origin}/cards/${c.id}/`, name: cardName(c) })) };
+  const body = `<main class="wrap">
+<p class="eyebrow">타로 카드 사전</p>
+<h1>타로 카드 78장 뜻, 정방향과 역방향</h1>
+<p class="lead">메이저 22장과 마이너 56장(완드·컵·소드·펜타클)의 뜻을 열쇠말, 정방향·역방향 풀이, 연애·재물·이직 한 줄로 정리했어요. 내 고민에 맞는 카드는 <a href="/">직접 뽑아 보세요</a>.</p>
+${list}
+</main>`;
+  return page({ title: `타로 카드 뜻 78장 총정리 · 정방향 역방향 | ${BRAND.name}`, desc: '타로 카드 78장 뜻을 한곳에. 메이저·마이너 아르카나 카드별 정방향·역방향 열쇠말과 연애·재물·이직 주제별 한 줄 풀이.', path, body, head: `<meta property="og:title" content="타로 카드 78장 뜻 총정리"><meta property="og:image" content="${BRAND.origin}/og.jpg"><meta property="og:url" content="${BRAND.origin}${path}"><script type="application/ld+json">${jsonScript(ld)}</script>` });
+}
+
+rmSync(P('public/cards/index.html'), { force: true });
+writeFileSync(P('public/cards/index.html'), indexPage());
+CARDS.forEach((c, i) => {
+  mkdirSync(P(`public/cards/${c.id}`), { recursive: true });
+  writeFileSync(P(`public/cards/${c.id}/index.html`), cardPage(c, i));
+});
+
+const urls = [['/', '1.0', 'weekly'], ['/cards/', '0.8', 'monthly'], ['/t', '0.6', 'monthly'], ...TEACHERS.map(t => [`/t/${t.id}`, '0.5', 'monthly']), ...CARDS.map(c => [`/cards/${c.id}/`, '0.7', 'monthly'])];
+writeFileSync(P('public/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr, cf]) => `<url><loc>${BRAND.origin}${u}</loc><lastmod>${today}</lastmod><changefreq>${cf}</changefreq><priority>${pr}</priority></url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(P('public/robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /my\nDisallow: /reading/\nDisallow: /proto/decks/k-modern/\nDisallow: /proto/decks/pastel/\n\nUser-agent: Yeti\nAllow: /\n\nSitemap: ${BRAND.origin}/sitemap.xml\n`);
+console.log(`cards: ${CARDS.length}장 페이지, sitemap: ${urls.length}개 주소`);

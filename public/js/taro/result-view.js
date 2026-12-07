@@ -1,5 +1,6 @@
 // 무료 풀이 결과 판(HTML 문자열). 의식 화면이 카드를 다 뒤집은 뒤 아래에 띄운다.
 import { paidTitles } from './genres.js';
+import { crossHtml } from './family.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const won = n => `${Number(n).toLocaleString('ko-KR')}원`;
 const LEAN = { yes: '예 쪽으로 기울어요', no: '아니오 쪽으로 기울어요', wait: '조금 더 지켜보세요' };
@@ -24,5 +25,5 @@ export function resultHtml({ reading, genre, plan, owner, drawId, question = '' 
   return `<h2 class="r-title">${esc(genre.label)} 풀이</h2>
 ${q ? `<p class="r-q">${esc(q)}</p>` : ''}${yesno}<p class="r-sum">${esc(reading.summary)}</p>
 <ol class="r-cards">${cards}</ol>
-${paid}${preview}${again}`;
+${paid}${preview}${reading.care ? '' : crossHtml(genre.id)}${again}`;
 }

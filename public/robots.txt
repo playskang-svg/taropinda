@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /my
+Disallow: /reading/
+Disallow: /proto/decks/k-modern/
+Disallow: /proto/decks/pastel/
+
+User-agent: Yeti
+Allow: /
+
+Sitemap: https://taro.pinda.kr/sitemap.xml
