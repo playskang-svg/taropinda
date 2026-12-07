@@ -10,6 +10,13 @@
 - [타로 카드 사전 78장](https://taro.pinda.kr/cards/): 개별 페이지 /cards/<id>/ (예: /cards/m00-fool/)
 - [타로 선생님 소개](https://taro.pinda.kr/t): 선생님별 페이지 /t/<id>
 
+## 배열법(스프레드)
+- [타로 배열법 모음](https://taro.pinda.kr/spreads/)
+- [2027년 신년 타로 3장·12장](https://taro.pinda.kr/spreads/2027-sinnyeon/)
+- [연애 타로 3장](https://taro.pinda.kr/spreads/yeonae-3jang/)
+- [재회 타로 4장](https://taro.pinda.kr/spreads/jaehoe-sokmaeum/)
+- [이직 선택 타로 5장](https://taro.pinda.kr/spreads/2027-ijik-seontaek/)
+
 ## 핀다 운세 패밀리
 - [팔자핀다](https://palja.pinda.kr/): 사주 × MBTI 사용설명서
 - [사주핀다AI](https://saju.pinda.kr/): AI 선생님 심층 사주 풀이

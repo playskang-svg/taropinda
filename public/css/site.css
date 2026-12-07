@@ -97,3 +97,7 @@ details p { margin: .5em 0 0; color: var(--fg-2); }
 .c-cross { background: var(--bg-soft); border-radius: var(--radius); padding: 12px 16px; margin: 18px 0; }
 .c-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; font-size: .9rem; }
 @media (max-width: 420px) { .c-hero { flex-direction: column; } .c-hero img { width: 120px; } }
+
+.c-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: .95rem; }
+.c-table th, .c-table td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+.c-table th { white-space: nowrap; }
