@@ -1,6 +1,7 @@
 // 핀다 운세 패밀리: 다섯 사이트를 서로 잇는 링크와 분석 태그. 서버(shell.js)·빌드(tools/build-seo.mjs)·화면(result-view.js)이 같이 쓴다.
 // 형제 사이트 링크에는 UTM 을 붙이지 않는다(같은 pinda.kr 이라 GA4 에서 호스트로 나뉜다). 클릭은 data-family 로 집계한다.
 export const GA_ID = 'G-V0SNJ0D0Y9';
+export const GA_ID_SITE = 'G-MHMK3B0G4M';   // taro.pinda.kr 단독 속성(2026-12-07)
 export const CLARITY_ID = 'zc1l5z2vah';
 
 export const FAMILY = [
@@ -14,7 +15,7 @@ export const FAMILY = [
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 // <head> 에 넣는 GA4 + Clarity(사주핀다AI 와 같은 속성) + 패밀리 클릭 집계 스크립트
-export const analyticsHead = () => `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');</script><script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");</script><script src="/js/family-track.js" defer></script>`;
+export const analyticsHead = () => `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');gtag('config','${GA_ID_SITE}');</script><script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");</script><script src="/js/family-track.js" defer></script>`;
 
 const attrs = (to, placement) => `data-family="${esc(to)}" data-placement="${esc(placement)}"`;
 
