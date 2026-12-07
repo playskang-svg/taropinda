@@ -38,6 +38,7 @@ export function config(env, url) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/naverc1b4d15cc6087f5bef21ac0fbed431c9.html') return new Response('naver-site-verification: naverc1b4d15cc6087f5bef21ac0fbed431c9.html', { headers: { 'content-type': 'text/html; charset=utf-8' } });
     const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
     if (url.protocol === 'http:' && !local && url.pathname !== FEEDBACK) {
       url.protocol = 'https:';
