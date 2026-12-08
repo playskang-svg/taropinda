@@ -105,6 +105,7 @@ function spreadPage(s) {
 <section class="c-box"><h2>한눈에 보기</h2><p class="lead">${esc(s.answer)}</p>
 <p><a class="btn" href="/?genre=${s.genre}">이 고민으로 지금 카드 뽑기</a></p></section>
 <section class="c-box"><h2>자리별 뜻</h2><table class="c-table"><thead><tr><th>자리</th><th>읽는 법</th></tr></thead><tbody>${s.positions.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></section>
+${s.timing ? `<section class="c-box"><h2>${esc(s.timing.h2)}</h2><p>${esc(s.timing.lead)}</p><table class="c-table"><thead><tr><th>시점</th><th>이런 분께 맞아요</th></tr></thead><tbody>${s.timing.rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table><p>${esc(s.timing.note)}</p></section>` : ''}
 <section class="c-box"><h2>펼치는 순서</h2><ol>${s.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol><p>${esc(s.tip)}</p></section>
 <section class="c-box"><h2>이 배열에서 자주 이야기되는 카드</h2><ul>${s.cards.filter(([id]) => byId[id]).map(([id, t]) => `<li><a href="/cards/${id}/">${esc(cardName(byId[id]))}</a>: ${esc(t)}</li>`).join('')}</ul><p>나머지 카드 뜻은 <a href="/cards/">타로 카드 78장 사전</a>에서 찾아보세요.</p></section>
 <section class="c-box"><h2>자주 묻는 질문</h2>${s.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</section>
