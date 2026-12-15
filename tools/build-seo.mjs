@@ -42,16 +42,23 @@ ${s.yesno ? `<p>예/아니오로 물으면 <b>${LEAN[s.yesno.lean] || ''}</b>이
 <h3>주제별 한 줄</h3>${lines}</section>`;
 }
 
+const clampDesc = s => s.length > 148 ? s.slice(0, 145) + '...' : s;
+const clampTitle = s => s.length > 60 ? s.slice(0, 57) + '...' : s;
+
 function cardPage(c, i) {
   const d = card(c.id);
   const prev = CARDS[(i + CARDS.length - 1) % CARDS.length];
   const next = CARDS[(i + 1) % CARDS.length];
+  const groupKey = c.arcana === 'major' ? 'major' : c.suit;
+  const peers = inGroup(groupKey).filter(x => x.id !== c.id);
+  const pos = inGroup(groupKey).findIndex(x => x.id === c.id);
+  const related = [1, 2, 3, 4].map(k => peers[(pos + k) % peers.length]).filter((x, idx, arr) => x && arr.findIndex(y => y.id === x.id) === idx);
   const path = `/cards/${c.id}/`;
-  const title = `${cardName(c)} 뜻 · 정방향 역방향, 연애·재물 풀이 | ${BRAND.name}`;
-  const desc = `${c.ko}(${c.en}) 타로 카드 뜻. 정방향은 ${d.upright.keywords.join('·')}, 역방향은 ${d.reversed.keywords.join('·')}. 연애·재회·재물·이직 주제별 한 줄 풀이까지.`;
+  const title = clampTitle(`${cardName(c)} 뜻 · 정방향 역방향 풀이 | ${BRAND.name}`);
+  const desc = clampDesc(`${c.ko}(${c.en}) 타로 카드 뜻과 해석. 정방향은 ${d.upright.keywords.join('·')}, 역방향은 ${d.reversed.keywords.join('·')}이며 연애·재회·재물·이직 주제별 한 줄 풀이를 정리했어요.`);
   const p2027 = family('palja');
   const ld = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'Article', headline: `${cardName(c)} 뜻: 정방향과 역방향`, inLanguage: 'ko', image: `${BRAND.origin}/proto/decks/night-gold/${c.id}.webp`, mainEntityOfPage: BRAND.origin + path, author: { '@type': 'Organization', name: BRAND.name }, publisher: { '@type': 'Organization', name: BRAND.name }, dateModified: today },
+    { '@type': 'Article', headline: `${cardName(c)} 뜻: 정방향과 역방향`, description: desc, inLanguage: 'ko', image: `${BRAND.origin}/proto/decks/night-gold/${c.id}.webp`, mainEntityOfPage: BRAND.origin + path, author: { '@type': 'Organization', name: BRAND.name }, publisher: { '@type': 'Organization', name: BRAND.name }, dateModified: today },
     { '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: BRAND.name, item: BRAND.origin + '/' },
       { '@type': 'ListItem', position: 2, name: '타로 카드 사전', item: BRAND.origin + '/cards/' },
@@ -65,6 +72,7 @@ function cardPage(c, i) {
 <p><a class="btn" href="/">고민 떠올리며 카드 뽑기</a></p></div></div>
 ${side(c, d.upright, '정방향')}
 ${side(c, d.reversed, '역방향')}
+<section class="c-box"><h2>함께 보면 좋은 타로 카드</h2><ul>${related.map(r => `<li><a href="/cards/${r.id}/">${esc(cardName(r))} (${esc(r.en)}) 뜻 보기</a></li>`).join('')}</ul></section>
 <div class="c-cross"><p>카드 한 장보다 1년 흐름이 궁금하다면, 생년월일로 보는 사주가 더 맞을 수 있어요.</p>
 <p><a href="https://palja.pinda.kr/2027/" data-family="palja" data-placement="card">${esc(p2027.name)} 2027 신년운세 무료로 보기 →</a></p></div>
 <nav class="c-nav" aria-label="이전·다음 카드"><a href="/cards/${prev.id}/">← ${esc(prev.ko)}</a><a href="/cards/">전체 78장</a><a href="/cards/${next.id}/">${esc(next.ko)} →</a></nav>
@@ -76,14 +84,18 @@ ${side(c, d.reversed, '역방향')}
 function indexPage() {
   const path = '/cards/';
   const list = groups.map(([g, label]) => `<h2>${label}</h2><ul class="c-grid">${inGroup(g).map(c => `<li><a href="/cards/${c.id}/"><img src="/cards/thumb/${c.id}.webp" width="200" height="300" loading="lazy" alt="${esc(c.ko)} 카드">${esc(c.ko)}</a></li>`).join('')}</ul>`).join('');
-  const ld = { '@context': 'https://schema.org', '@type': 'ItemList', name: '타로 카드 78장 뜻', itemListElement: CARDS.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${BRAND.origin}/cards/${c.id}/`, name: cardName(c) })) };
+  const ld = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'ItemList', name: '타로 카드 78장 뜻', itemListElement: CARDS.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${BRAND.origin}/cards/${c.id}/`, name: cardName(c) })) },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: BRAND.name, item: BRAND.origin + '/' },
+      { '@type': 'ListItem', position: 2, name: '타로 카드 사전', item: BRAND.origin + path }] }] };
   const body = `<main class="wrap">
 <p class="eyebrow">타로 카드 사전</p>
 <h1>타로 카드 78장 뜻, 정방향과 역방향</h1>
 <p class="lead">메이저 22장과 마이너 56장(완드·컵·소드·펜타클)의 뜻을 열쇠말, 정방향·역방향 풀이, 연애·재물·이직 한 줄로 정리했어요. 내 고민에 맞는 카드는 <a href="/">직접 뽑아 보세요</a>. 어떻게 펼칠지 고민이라면 <a href="/spreads/">타로 배열법 모음</a>(2027 신년·연애·재회·이직)을 먼저 보세요.</p>
 ${list}
 </main>`;
-  return page({ title: `타로 카드 뜻 78장 총정리 · 정방향 역방향 | ${BRAND.name}`, desc: '타로 카드 78장 뜻을 한곳에. 메이저·마이너 아르카나 카드별 정방향·역방향 열쇠말과 연애·재물·이직 주제별 한 줄 풀이.', path, body, head: `<meta property="og:title" content="타로 카드 78장 뜻 총정리"><meta property="og:image" content="${BRAND.origin}/og.jpg"><meta property="og:url" content="${BRAND.origin}${path}"><script type="application/ld+json">${jsonScript(ld)}</script>` });
+  return page({ title: `타로 카드 뜻 78장 총정리 · 정방향 역방향 | ${BRAND.name}`, desc: '타로 카드 78장 뜻을 한곳에 모았어요. 메이저 22장과 마이너 56장 카드별 정방향·역방향 열쇠말과 연애·재회·재물·이직 주제별 한 줄 풀이를 무료로 확인해 보세요.', path, body, head: `<meta property="og:title" content="타로 카드 78장 뜻 총정리"><meta property="og:image" content="${BRAND.origin}/og.jpg"><meta property="og:url" content="${BRAND.origin}${path}"><script type="application/ld+json">${jsonScript(ld)}</script>` });
 }
 
 // 스프레드(배열법) 안내: /spreads/ + /spreads/<slug>/
@@ -114,10 +126,15 @@ ${s.timing ? `<section class="c-box"><h2>${esc(s.timing.h2)}</h2><p>${esc(s.timi
 <nav class="c-nav" aria-label="다른 배열법">${others.map(o => `<a href="/spreads/${o.slug}/">${esc(o.h1.split(':')[0])}</a>`).join('')}</nav>
 <p class="fine">타로 풀이는 마음을 정리하는 참고 콘텐츠이며 결과를 보장하지 않아요. 의료·법률·투자 조언이 아니에요.</p>
 </main>`;
-  return page({ title: `${s.title} | ${BRAND.name}`, desc: s.desc, path, body, head: `<meta property="og:title" content="${esc(s.title)}"><meta property="og:description" content="${esc(s.desc)}"><meta property="og:image" content="${BRAND.origin}/og.jpg"><meta property="og:url" content="${BRAND.origin}${path}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${jsonScript(ld)}</script>` });
+  return page({ title: clampTitle(`${s.title} | ${BRAND.name}`), desc: clampDesc(s.desc), path, body, head: `<meta property="og:title" content="${esc(s.title)}"><meta property="og:description" content="${esc(s.desc)}"><meta property="og:image" content="${BRAND.origin}/og.jpg"><meta property="og:url" content="${BRAND.origin}${path}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${jsonScript(ld)}</script>` });
 }
 function spreadIndex() {
   const path = '/spreads/';
+  const ld = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'CollectionPage', name: '타로 배열법 모음', url: BRAND.origin + path, inLanguage: 'ko' },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: BRAND.name, item: BRAND.origin + '/' },
+      { '@type': 'ListItem', position: 2, name: '타로 배열법', item: BRAND.origin + path }] }] };
   const body = `<main class="wrap">
 <p class="eyebrow">타로 배열법</p>
 <h1>타로 배열법 모음: 2027 신년, 연애, 재회, 이직</h1>
@@ -125,7 +142,33 @@ function spreadIndex() {
 <ul>${SPREADS.map(s => `<li><a href="/spreads/${s.slug}/"><b>${esc(s.title)}</b></a><br>${esc(s.desc)}</li>`).join('')}</ul>
 <p>카드 한 장 한 장의 뜻은 <a href="/cards/">타로 카드 78장 사전</a>에 있어요.</p>
 </main>`;
-  return page({ title: `타로 배열법 모음 · 2027 신년 타로, 연애·재회·이직 스프레드 | ${BRAND.name}`, desc: '2027 신년 타로 3장·12장, 연애 3장, 재회 4장, 이직 선택 5장 배열법. 자리별 뜻과 펼치는 순서, 자주 나오는 카드를 정리했어요.', path, body, head: `<meta property="og:title" content="타로 배열법 모음"><meta property="og:image" content="${BRAND.origin}/og.jpg"><meta property="og:url" content="${BRAND.origin}${path}">` });
+  return page({ title: `타로 배열법 모음 · 2027 신년·연애·재회·이직 | ${BRAND.name}`, desc: '2027 신년 타로 3장·12장, 연애 3장, 재회 4장, 이직 선택 5장 배열법을 한곳에 모았어요. 자리별 뜻과 펼치는 순서, 자주 나오는 카드까지 확인해 보세요.', path, body, head: `<meta property="og:title" content="타로 배열법 모음"><meta property="og:image" content="${BRAND.origin}/og.jpg"><meta property="og:url" content="${BRAND.origin}${path}"><script type="application/ld+json">${jsonScript(ld)}</script>` });
+}
+
+// 홈(public/index.html) SSR 본문: JS 없이 curl 로 받아도 H1·소개·배열법·선생님·78장 목록·패밀리 5곳 링크가 그대로 보인다.
+function buildHomeSeo() {
+  const cardGroups = groups.map(([g, label]) =>
+    `<h3>${esc(label)}</h3><ul>${inGroup(g).map(c => `<li><a href="/cards/${c.id}/">${esc(c.ko)} (${esc(c.en)})</a></li>`).join('')}</ul>`
+  ).join('');
+  const spreadLinks = SPREADS.map(s => `<li><a href="/spreads/${s.slug}/">${esc(s.title)}</a></li>`).join('');
+  const teacherLinks = TEACHERS.map(t => `<li><a href="/t/${t.id}">${esc(t.name)} 선생님 · ${esc(t.title)}</a></li>`).join('');
+  const famLinks = FAMILY.map(f => f.id === 'taro'
+    ? `<li><a href="${f.url}" aria-current="page">${esc(f.name)}</a> · ${esc(f.desc)}</li>`
+    : `<li><a href="${f.url}" data-family="${f.id}" data-placement="footer">${esc(f.name)}</a> · ${esc(f.desc)}</li>`
+  ).join('');
+  return `<article class="home-seo" style="max-width:860px;margin:64px auto 32px;padding:16px 20px;line-height:1.7">
+<h1>타로핀다 — 고민을 떠올리며 고르는 무료 타로</h1>
+<p>연애, 재회, 궁합, 재물, 이직, 시험, 오늘의 운세와 예/아니오 고민을 적고 78장 전용 덱에서 직접 카드를 골라 보세요. 주제별 전문 AI 타로 선생님이 무료 한 줄 풀이부터 심화 풀이까지 차분하게 읽어 드려요.</p>
+<section><h2>고민별 타로 배열법 가이드</h2><ul>${spreadLinks}</ul><p><a href="/spreads/">타로 배열법 전체 보기</a></p></section>
+<section><h2>장르별 AI 타로 선생님</h2><ul>${teacherLinks}</ul><p><a href="/t">선생님 8명 전체 보기</a></p></section>
+<section><h2>타로 카드 78장 뜻 목록</h2><p>메이저 아르카나 22장과 마이너 아르카나 56장(완드·컵·소드·펜타클)의 정방향·역방향 풀이를 <a href="/cards/">카드 사전</a>에서 모두 볼 수 있어요.</p>${cardGroups}</section>
+<footer><h2>핀다 사주·운세 패밀리</h2><ul>${famLinks}</ul></footer>
+</article>`;
+}
+const homeHtmlPath = P('public/index.html');
+const homeHtml = readFileSync(homeHtmlPath, 'utf8');
+if (homeHtml.includes('<!--SEO:HOME-->')) {
+  writeFileSync(homeHtmlPath, homeHtml.replace(/<!--SEO:HOME-->[\s\S]*?<!--\/SEO:HOME-->/, `<!--SEO:HOME-->${buildHomeSeo()}<!--/SEO:HOME-->`));
 }
 mkdirSync(P('public/spreads'), { recursive: true });
 writeFileSync(P('public/spreads/index.html'), spreadIndex());

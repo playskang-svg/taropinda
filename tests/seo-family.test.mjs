@@ -31,10 +31,12 @@ test('카드 페이지: 78장 모두 있고 주제별 상세 문장(유료 몫)�
   assert.ok(h.includes('data-family="palja"'));
 });
 
-test('패밀리 묶음은 자기 자신을 빼고 네 곳', () => {
+test('패밀리 묶음은 핀다 사주 5곳을 모두 보여 주고 형제 4곳에 클릭 이벤트를 단다', () => {
   const h = familyHtml();
   assert.equal((h.match(/data-family=/g) || []).length, 4);
-  assert.ok(!h.includes('taro.pinda.kr'));
+  for (const host of ['saju.pinda.kr', 'palja.pinda.kr', 'taro.pinda.kr', 'insang.pinda.kr', 'fortune.pinda.kr']) {
+    assert.ok(h.includes(host), host);
+  }
 });
 
 test('연애 결과 아래 사주핀다AI 궁합 링크, 돌봄 문장일 때는 없음', () => {

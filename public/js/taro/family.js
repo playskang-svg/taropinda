@@ -19,10 +19,12 @@ export const analyticsHead = () => `<script async src="https://www.googletagmana
 
 const attrs = (to, placement) => `data-family="${esc(to)}" data-placement="${esc(placement)}"`;
 
-// 페이지 아래 패밀리 묶음(밝은 페이지용). 자기 자신(타로핀다)은 뺀다
+// 페이지 아래 패밀리 묶음(밝은 페이지용). 핀다 사주 패밀리 5곳을 모두 표시하고, 타로핀다 외 4곳에 data-family 이벤트를 단다
 export function familyHtml(placement = 'footer') {
-  const items = FAMILY.filter(f => f.id !== 'taro').map(f =>
-    `<li><a href="${f.url}" ${attrs(f.id, placement)}><b>${esc(f.name)}</b><span>${esc(f.desc)}</span></a></li>`).join('');
+  const items = FAMILY.map(f => f.id === 'taro'
+    ? `<li><a href="${f.url}" aria-current="page"><b>${esc(f.name)}</b><span>${esc(f.desc)}</span></a></li>`
+    : `<li><a href="${f.url}" ${attrs(f.id, placement)}><b>${esc(f.name)}</b><span>${esc(f.desc)}</span></a></li>`
+  ).join('');
   return `<section class="family" aria-label="핀다 운세 패밀리"><h2>핀다 운세 패밀리</h2><ul>${items}</ul></section>`;
 }
 

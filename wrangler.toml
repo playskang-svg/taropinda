@@ -29,7 +29,7 @@ database_id = "df72c416-80d5-48ad-9350-86d75b7b68e9"
 name = "NOTIFY_MAIL"
 
 [vars]
-PAYMENT_ENABLED = "0"
+PAYMENT_ENABLED = "1"
 NOTIFY_FROM = "noreply@pinda.kr"
 NOTIFY_TO = "cosmos0302@kakao.com"
 
