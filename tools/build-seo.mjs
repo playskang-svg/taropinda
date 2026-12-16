@@ -10,6 +10,7 @@ import { FAMILY } from '../public/js/taro/family.js';
 import { page, esc, jsonScript } from '../src/pages/shell.js';
 import { BRAND } from '../src/brand.js';
 import { SPREADS } from './spreads-data.mjs';
+import { lastmodStore } from './lastmod.mjs';
 
 const root = new URL('../', import.meta.url);
 const P = rel => fileURLToPath(new URL(rel, root));
@@ -182,6 +183,20 @@ CARDS.forEach((c, i) => {
 });
 
 const urls = [['/', '1.0', 'weekly'], ['/cards/', '0.8', 'monthly'], ['/t', '0.6', 'monthly'], ['/spreads/', '0.7', 'monthly'], ...SPREADS.map(s => [`/spreads/${s.slug}/`, '0.7', 'monthly']), ...TEACHERS.map(t => [`/t/${t.id}`, '0.5', 'monthly']), ...CARDS.map(c => [`/cards/${c.id}/`, '0.7', 'monthly'])];
-writeFileSync(P('public/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr, cf]) => `<url><loc>${BRAND.origin}${u}</loc><lastmod>${today}</lastmod><changefreq>${cf}</changefreq><priority>${pr}</priority></url>`).join('\n')}\n</urlset>\n`);
+// lastmod·dateModified 는 내용이 실제로 바뀐 날. 정적 파일은 그 HTML, 선생님 페이지(/t)는 렌더 코드와 데이터로 판단
+const LM = lastmodStore(P('lastmod.json'), today);
+const teacherSrc = readFileSync(P('src/pages/teacher.js'), 'utf8');
+const MOD = {};
+for (const [u] of urls) {
+  const file = u.endsWith('/') ? P(`public${u}index.html`) : null;
+  if (file && existsSync(file)) {
+    const r = LM.stamp(u, readFileSync(file, 'utf8'));
+    writeFileSync(file, r.html); MOD[u] = r.mod;
+  } else {
+    MOD[u] = LM.stamp(u, teacherSrc + JSON.stringify(TEACHERS.find(t => `/t/${t.id}` === u) || TEACHERS)).mod;
+  }
+}
+LM.save();
+writeFileSync(P('public/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr, cf]) => `<url><loc>${BRAND.origin}${u}</loc><lastmod>${MOD[u]}</lastmod><changefreq>${cf}</changefreq><priority>${pr}</priority></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(P('public/robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /my\nDisallow: /reading/\nDisallow: /proto/decks/k-modern/\nDisallow: /proto/decks/pastel/\n\nUser-agent: Yeti\nAllow: /\n\nSitemap: ${BRAND.origin}/sitemap.xml\n`);
 console.log(`cards: ${CARDS.length}장 페이지, sitemap: ${urls.length}개 주소`);
